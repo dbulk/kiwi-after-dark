@@ -8,7 +8,7 @@ await import('../src/main.ts'); // once there's a browser for it
 type Template = HTMLElement & { game: Game, state: string };
 
 function play (): Template {
-  const element = document.createElement('template-game') as Template;
+  const element = document.createElement('kiwi-after-dark') as Template;
   document.body.replaceChildren(element);
   wait(1);
   look(element).click('Play');

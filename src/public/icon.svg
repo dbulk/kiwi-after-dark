@@ -1,3 +1,9 @@
 <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>
-  <rect width='32' height='32' rx='6' fill='#2f6fbd'/>
+  <rect width='32' height='32' rx='6' fill='#14243a'/>
+  <circle cx='24.5' cy='7.5' r='3.5' fill='#f4e9b8'/>
+  <path d='M11 22l-1 5h3M16 22l1 5h3' fill='none' stroke='#e0b98a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/>
+  <path d='M21.5 15.5q5 1.5 7.5 7' fill='none' stroke='#e0b98a' stroke-width='1.6' stroke-linecap='round'/>
+  <ellipse cx='12' cy='17' rx='8.5' ry='6.5' fill='#a8764a'/>
+  <circle cx='19.5' cy='14' r='3.8' fill='#a8764a'/>
+  <circle cx='20.8' cy='13.3' r='.9' fill='#14243a'/>
 </svg>
