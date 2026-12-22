@@ -13,7 +13,7 @@ class GameElement extends Shell {
   private readonly board = el('div', { className: 'board' });
 
   constructor () {
-    super('Game Template');
+    super('Kiwi After Dark');
     this.page.append(this.time, this.board);
     this.drawBoard();
   }
@@ -84,4 +84,4 @@ class GameElement extends Shell {
   }
 }
 
-customElements.define('template-game', GameElement);
+customElements.define('kiwi-after-dark', GameElement);

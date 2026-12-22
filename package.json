@@ -1,7 +1,7 @@
 {
-  "name": "game-template",
+  "name": "kiwi-after-dark",
   "version": "0.0.0",
-  "description": "Tap 1 to 9 in order, as fast as you can",
+  "description": "Slip through the night bush as a kiwi, and lead the predators into traps",
   "scripts": {
     "start": "vite",
     "typecheck": "tsc --noEmit",
