@@ -52,17 +52,23 @@ Try one kiwi and one stoat in the maze, at phone size, before making the rest. S
 
 | Sprite | Size | Frames |
 |---|---|---|
-| Kiwi | 48×48 | walk 4, eat 2, startled 2 |
-| Stoat, ferret, cat, possum | 48×48 | walk 4 each; the cat also crouches |
-| Trap | 32×32 | idle, armed, sprung |
-| Burrow | 32×32 | 1 |
-| Grub, wētā | 16×16 | 1 or 2 each |
-| Kiwifruit, pavlova, other fruit | 32×32 | 1 each |
+| Kiwi | 64×64 | walk 8, peck 5 (made); startled, if a hop in code isn't enough |
+| Stoat | 64×64 | walk 8 (made) |
+| Cat | 64×64 | walk 8, crouch 6 (made) |
+| Ferret | 64×64 | walk 8 (made) |
+| Possum | 64×64 | walk 8 (made) |
+| Trap | 32×32 | idle, armed, sprung (made, drawn in code and not by PixelLab) |
+| Burrow | 32×32 | 1 (made) |
+| Grub | 16×16 | 1 (made, drawn in code and not by PixelLab) |
+| Wētā | 32×32 | 1, if we have them |
+| Kiwifruit, pavlova | 32×32 | 1 each (made) |
+| Other fruit | 32×32 | 1 each |
 | Bush walls and ground | 32×32 | a set of tiles that join up, and a few variations |
 
 - PNG with a clear background. Characters face right, and are mirrored to face left. Facing up and down needs its own frames, or a side view throughout. The test should settle it.
 - Every one should be recognizable as a plain silhouette.
-- Settle the art's license before any goes in the repo. The `LICENSE` here is MIT, and the art needs terms of its own.
+- The art needs license terms of its own, as the `LICENSE` here is MIT. Settle them before a release.
+- `art/` keeps the images as PixelLab made them, and a `-fixed` copy of each still that needed cleaning, which the animations start from. `src/assets/` has the cleaned sheets the game uses: one row of 64×64 frames, facing right. Walks are 8 frames, looped. The kiwi's peck is 5: standing, two on the way down, touching, rising. The cat's crouch is 6, from standing to flat: hold the last, and run them backwards to stand up.
 
 ## What's new for us
 
