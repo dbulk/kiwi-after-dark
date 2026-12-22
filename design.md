@@ -67,7 +67,7 @@ Try one kiwi and one stoat in the maze, at phone size, before making the rest. S
 
 - PNG with a clear background. Characters face right, and are mirrored to face left. Facing up and down needs its own frames, or a side view throughout. The test should settle it.
 - Every one should be recognizable as a plain silhouette.
-- The art needs license terms of its own, as the `LICENSE` here is MIT. Settle them before a release.
+- The art is under `LICENSE-ART.md`, not the MIT `LICENSE`. It passes on PixelLab's ban on training AI.
 - `art/` keeps the images as PixelLab made them, and a `-fixed` copy of each still that needed cleaning, which the animations start from. `src/assets/` has the cleaned sheets the game uses: one row of 64×64 frames, facing right. Walks are 8 frames, looped. The kiwi's peck is 5: standing, two on the way down, touching, rising. The cat's crouch is 6, from standing to flat: hold the last, and run them backwards to stand up.
 
 ## What's new for us
