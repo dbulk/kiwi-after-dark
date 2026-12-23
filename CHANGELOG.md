@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A start screen, with the kiwi walking through the bush at night. High scores, how to play and credits open inside it
 - Ten mazes, one for each night. Eat every grub to get to the next, where there are more predators, or harder ones
 - From the fifth night, two burrows in each maze: go in one, and come out of the other
 - Five kinds of bush, which change from night to night
