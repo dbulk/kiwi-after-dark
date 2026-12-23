@@ -229,6 +229,23 @@ test('food turns up away from the kiwi, which can carry one and eat it', () => {
   assert.equal(game.carrying, undefined);
 });
 
+test('only two pieces of food turn up for each predator in a night', () => {
+  for (const number of [1, 3]) {
+    const game = new Game(seeded(1), night(number));
+    game.predators.forEach(remove);
+    let eaten = 0;
+    for (let i = 0; i < 40; i++) {
+      run(game, 6.1);
+      if (game.food !== undefined) {
+        game.carrying = game.food.kind;
+        game.food = undefined;
+        eaten += game.eat().length;
+      }
+    }
+    assert.equal(eaten, game.predators.length * 2);
+  }
+});
+
 test('bait draws only the predators that like it, and pavlova draws them from further away', () => {
   const lured = (food: keyof typeof FOODS, index: number, from: Tile): boolean => {
     const game = new Game(seeded(1), first(['stoat', 'cat']));
