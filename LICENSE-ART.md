@@ -14,6 +14,6 @@ These permissions end if you break the terms, and return if you put it right wit
 
 The images are provided "as is", without warranty of any kind. The author is not liable for any claim or damages arising from them or their use.
 
-## Where they came from
+## How they were made
 
-Most of the images were made with [PixelLab](https://www.pixellab.ai/), an AI image generator, and then edited. Its [terms](https://www.pixellab.ai/termsofservice) don't allow training other models on its images without its permission, which is why the second term is here. The grub and the trap were drawn in code.
+The art includes AI-generated images, edited for the game.

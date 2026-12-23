@@ -47,4 +47,4 @@ document.querySelector('kiwi-after-dark').scores = {
 
 ## License
 
-The code is [MIT](LICENSE). The art has [its own license](LICENSE-ART.md): use it for anything with credit, except training AI. Most of it was made with [PixelLab](https://www.pixellab.ai/).
+The code is [MIT](LICENSE). The art has [its own license](LICENSE-ART.md): use it for anything with credit, except training AI. It includes AI-generated images, edited for the game.
