@@ -21,10 +21,11 @@ export interface Night extends Difficulty {
   readonly predators: readonly PredatorKind[]
 }
 
-// One more comes on each of the first nights. After that they're the same four, and harder.
+// One more comes on each of the first nights, until all four are there. Later a second of each comes, in the same order.
 const ARRIVALS: readonly PredatorKind[] = ['stoat', 'possum', 'cat', 'ferret'];
 const FIRST_NIGHT_WITH = 2; // of them
 const HARDEST = 10; // nights after all four have come
+const SECONDS_FROM = 11; // the night the first of the second ones comes, when the mazes start again
 
 /** Counted from 1. The mazes start again after the last of them. */
 export function night (number: number): Night {
@@ -33,7 +34,7 @@ export function night (number: number): Night {
   const between = (easy: number, hard: number): number => easy + (hard - easy) * harder;
   return {
     map: MAPS[(number - 1) % MAPS.length],
-    predators: ARRIVALS.slice(0, FIRST_NIGHT_WITH + number - 1),
+    predators: [...ARRIVALS.slice(0, FIRST_NIGHT_WITH + number - 1), ...ARRIVALS.slice(0, Math.max(0, number - SECONDS_FROM + 1))],
     faster: between(0, 0.5),
     awaySeconds: between(6, 3),
     trapSeconds: between(10, 16),
