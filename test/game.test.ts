@@ -1,44 +1,322 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { COUNT, Game } from '../src/game.ts';
+import { readFileSync } from 'node:fs';
+import { FOODS, GRUB_POINTS, Game, TRAP_POINTS } from '../src/game.ts';
+import { DIRECTIONS, type Direction, type Tile } from '../src/maze.ts';
+import { Cat, type Predator } from '../src/predators.ts';
 import { seeded } from '../src/random.ts';
+import { Walker } from '../src/walker.ts';
 
-test('a seed always gives the same board, with every number on it', () => {
-  const { numbers } = new Game(seeded(1));
-  assert.deepEqual(new Game(seeded(1)).numbers, numbers);
-  assert.notDeepEqual(new Game(seeded(2)).numbers, numbers);
-  assert.deepEqual([...numbers].sort(), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
-});
+const DT = 1 / 240;
 
-test('numbers only count in order', () => {
-  const game = new Game(seeded(1));
-  assert.equal(game.tap(2), 'wrong');
-  assert.equal(game.tap(1), 'right');
-  assert.equal(game.tap(1), null);
-  assert.equal(game.next, 2);
-});
+/** Without the cat, unless a test is about it */
+function begin (seed = 1): Game {
+  const game = new Game(seeded(seed));
+  remove(game.predators[1]);
+  return game;
+}
 
-test('the last number wins and stops the clock', () => {
-  const game = new Game(seeded(1));
-  game.step(1.5);
-  for (let number = 1; number < COUNT; number++) {
-    assert.equal(game.tap(number), 'right');
+function remove (predator: Predator): void {
+  predator.trap();
+  (predator as unknown as { away: number }).away = Infinity;
+}
+
+function run (game: Game, seconds: number): void {
+  for (let i = 0; i < Math.round(seconds / DT); i++) {
+    game.step(DT);
   }
-  assert.equal(game.tap(COUNT), 'won');
-  game.step(1);
-  assert.equal(game.time, 1.5);
+}
+
+/** Which way the nearest grub is */
+function toGrub ({ maze, grubs }: Game, start: Tile): Direction | undefined {
+  const wanted = new Set(grubs.map(({ x, y }) => `${x},${y}`));
+  const seen = new Set([`${start.x},${start.y}`]);
+  const waiting: Array<Tile & { first?: Direction }> = [start];
+  for (const at of waiting) {
+    if (wanted.has(`${at.x},${at.y}`)) {
+      return at.first;
+    }
+    for (const way of maze.exits(at)) {
+      const next = { x: at.x + DIRECTIONS[way].x, y: at.y + DIRECTIONS[way].y, first: at.first ?? way };
+      if (!seen.has(`${next.x},${next.y}`)) {
+        seen.add(`${next.x},${next.y}`);
+        waiting.push(next);
+      }
+    }
+  }
+  return undefined;
+}
+
+/** Plans from the tile ahead, once for each tile */
+function playOut (game: Game): void {
+  let planned: Tile | undefined;
+  for (let i = 0; i < 240 * 200 && !game.won; i++) {
+    const { kiwi } = game; // a new one each time it's caught
+    if (kiwi.tile !== planned || kiwi.direction === undefined) {
+      planned = kiwi.tile;
+      const { x, y } = kiwi.direction === undefined ? { x: 0, y: 0 } : DIRECTIONS[kiwi.direction];
+      const way = toGrub(game, { x: planned.x + x, y: planned.y + y });
+      if (way !== undefined) {
+        game.turn(way);
+      }
+    }
+    game.step(DT);
+  }
+}
+
+test('the kiwi waits for a direction, then walks until bush stops it', () => {
+  const game = begin();
+  run(game, 0.5);
+  assert.deepEqual(game.kiwi.tile, game.maze.kiwi);
+  game.turn('left');
+  run(game, 3);
+  assert.deepEqual(game.kiwi.tile, { x: 1, y: 9 });
+  assert.equal(game.kiwi.direction, undefined);
+  assert.equal(game.kiwi.heading, 'left');
+  assert.equal(game.score, 9 * GRUB_POINTS);
 });
 
-test('only a won game scores, and a faster one scores more', () => {
-  const play = (seconds: number): Game => {
-    const game = new Game(seeded(1));
-    game.step(seconds);
-    assert.equal(game.score, 0);
-    for (let number = 1; number <= COUNT; number++) {
-      game.tap(number);
-    }
-    return game;
+test('a turn pressed early is kept until the next corner', () => {
+  const game = begin();
+  game.turn('left');
+  run(game, 0.3); // past the first tile
+  game.turn('down'); // bush, until x is 7
+  run(game, 1);
+  assert.equal(game.kiwi.tile.x, 7);
+  assert.ok(game.kiwi.y > 9);
+  assert.equal(game.kiwi.heading, 'down');
+  assert.equal(game.kiwi.side, 'left');
+});
+
+test('the kiwi can turn back between tiles, without jumping', () => {
+  const game = begin();
+  game.turn('left');
+  run(game, 0.1);
+  const { x } = game.kiwi;
+  assert.ok(x > 9 && x < 10);
+  game.turn('right');
+  assert.ok(Math.abs(game.kiwi.x - x) < 1e-9);
+  run(game, 0.05);
+  assert.ok(game.kiwi.x > x);
+});
+
+/** Puts the stoat somewhere, standing still */
+function placeStoat (game: Game, x: number, y: number): void {
+  game.predators[0].walker = new Walker({ x, y });
+}
+
+test('the stoat keeps to the paths, and a seed always gives the same walk', () => {
+  const walk = (seed: number): string[] => {
+    const game = begin(seed);
+    game.lives = 99;
+    return Array.from({ length: 60 }, () => {
+      run(game, 0.25);
+      const { x, y } = game.predators[0].walker?.tile ?? game.maze.stoat;
+      assert.ok(game.maze.isOpen(x, y));
+      return `${x},${y}`;
+    });
   };
-  assert.equal(play(4).score, 2000);
-  assert.ok(play(3).score > play(4).score);
+  assert.deepEqual(walk(1), walk(1));
+  assert.notDeepEqual(walk(1), walk(2));
+  assert.ok(new Set(walk(1)).size > 15);
+});
+
+test('the stoat follows the trail the way the kiwi went, round corners', () => {
+  const game = begin();
+  game.turn('left');
+  run(game, 0.3);
+  game.turn('up'); // at x 6
+  run(game, 0.9);
+  placeStoat(game, 9, 9); // on the trail
+  run(game, 0.1);
+  assert.equal(game.predators[0].alert, true);
+  assert.equal(game.predators[0].walker?.direction, 'left');
+  run(game, 0.75);
+  assert.equal(game.predators[0].walker?.direction, 'up');
+  assert.equal(game.predators[0].walker?.x, 6);
+});
+
+test('an old trail is too faint to follow', () => {
+  const game = begin();
+  game.turn('left');
+  run(game, 2.1); // to the corner
+  game.turn('down');
+  game.predators[0].trap(); // gone for six seconds
+  run(game, 5.5);
+  placeStoat(game, 10, 9);
+  run(game, 0.1);
+  assert.equal(game.predators[0].alert, false);
+});
+
+test('being caught costs a life and starts both again, and the third ends it', () => {
+  const game = begin();
+  game.turn('left');
+  run(game, 1);
+  const { score } = game;
+  assert.ok(score > 0);
+  for (const event of ['caught', 'caught', 'over']) {
+    placeStoat(game, game.kiwi.tile.x, game.kiwi.tile.y);
+    game.kiwi = new Walker(game.kiwi.tile);
+    assert.deepEqual(game.step(DT), [event]);
+    if (event === 'caught') {
+      assert.deepEqual(game.kiwi.tile, game.maze.kiwi);
+      assert.deepEqual(game.predators[0].walker?.tile, game.maze.stoat);
+      run(game, 1.6); // the fright
+    }
+  }
+  assert.ok(game.over && !game.won);
+  assert.equal(game.score, score);
+});
+
+/** Has the kiwi carry something into the first trap */
+function bait (game: Game, kind: keyof typeof FOODS): Tile {
+  const [{ tile }] = game.traps;
+  game.kiwi = new Walker({ x: tile.x, y: tile.y - 1 });
+  game.carrying = kind;
+  game.turn('down');
+  run(game, 0.3);
+  return tile;
+}
+
+test('a trap does nothing until it has bait in it, then catches a predator, and another comes later', () => {
+  const game = begin();
+  const [trap] = game.traps;
+  const { x, y } = trap.tile;
+  placeStoat(game, 19, 11);
+  game.kiwi = new Walker({ x, y: y - 1 });
+  game.turn('down');
+  run(game, 0.3);
+  assert.equal(trap.state, 'idle');
+  bait(game, 'egg');
+  assert.equal(trap.state, 'armed');
+  assert.equal(trap.bait, 'egg');
+  assert.equal(game.carrying, undefined);
+  placeStoat(game, x, y - 1);
+  run(game, 0.35);
+  assert.equal(trap.state, 'sprung');
+  assert.equal(trap.bait, undefined);
+  assert.equal(game.predators[0].walker, undefined);
+  assert.ok(game.score >= TRAP_POINTS);
+  run(game, 6);
+  assert.notEqual(game.predators[0].walker, undefined);
+  game.lives = 99;
+  run(game, 8); // time stops for a fright
+  assert.equal(trap.state, 'idle');
+});
+
+test('food turns up away from the kiwi, which can carry one and eat it', () => {
+  const game = begin();
+  placeStoat(game, 19, 11);
+  game.lives = 99;
+  run(game, 3.1);
+  const { food } = game;
+  assert.ok(food !== undefined);
+  assert.ok(game.maze.isOpen(food.tile.x, food.tile.y));
+  assert.deepEqual(game.eat(), []);
+  game.food = { tile: { x: 9, y: 9 }, kind: 'pavlova' };
+  game.kiwi = new Walker({ x: 10, y: 9 });
+  game.turn('left');
+  run(game, 0.3);
+  assert.equal(game.carrying, 'pavlova');
+  assert.equal(game.food, undefined);
+  const { score } = game;
+  assert.deepEqual(game.eat(), ['eaten']);
+  assert.equal(game.score, score + FOODS.pavlova.points);
+  assert.equal(game.carrying, undefined);
+});
+
+test('bait draws only the predators that like it, and pavlova draws them from further away', () => {
+  const lured = (food: keyof typeof FOODS, index: number, from: Tile): boolean => {
+    const game = new Game(seeded(1));
+    game.predators.forEach((predator, i) => {
+      if (i === index) {
+        predator.walker = new Walker(from);
+      } else {
+        remove(predator);
+      }
+    });
+    const [trap] = game.traps;
+    trap.state = 'armed';
+    trap.bait = food;
+    return game['lure'](game.predators[index].kind, from) !== undefined;
+  };
+  const near = { x: 1, y: 3 };
+  const far = { x: 19, y: 11 };
+  assert.deepEqual([lured('egg', 0, near), lured('egg', 1, near)], [true, false]);
+  assert.deepEqual([lured('fish', 0, near), lured('fish', 1, near)], [false, true]);
+  assert.deepEqual([lured('pavlova', 0, far), lured('pavlova', 1, far), lured('egg', 0, far)], [true, true, false]);
+});
+
+test('the stoat walks through a trap baited for the cat, even on the trail', () => {
+  const game = begin();
+  const { x, y } = bait(game, 'fish');
+  placeStoat(game, x, y - 1);
+  run(game, 0.5);
+  assert.ok((game.predators[0].walker?.y ?? 0) > y);
+  assert.equal(game.traps[0].bait, 'fish');
+});
+
+test('the stoat goes to bait it can smell, and is caught', () => {
+  const game = begin();
+  const { x, y } = bait(game, 'egg');
+  game.turn('down');
+  placeStoat(game, 1, y - 1); // nowhere near the trail
+  run(game, 1.6);
+  assert.equal(game.traps[0].state, 'sprung');
+  assert.equal(game.predators[0].walker, undefined);
+  assert.ok(game.kiwi.x !== x || game.kiwi.y > y);
+});
+
+/** With only the cat, on the bottom path */
+function withCat (x: number): { game: Game, cat: Cat } {
+  const game = new Game(seeded(1));
+  const [stoat, cat] = game.predators;
+  assert.ok(cat instanceof Cat);
+  remove(stoat);
+  cat.walker = new Walker({ x, y: 11 });
+  return { game, cat };
+}
+
+test('the cat crouches when it sees the kiwi, then sprints straight, and has to rest', () => {
+  const { game, cat } = withCat(3);
+  game.kiwi = new Walker({ x: 9, y: 11 });
+  assert.deepEqual(game.step(DT), ['spotted']);
+  assert.equal(cat.mood, 'crouch');
+  run(game, 0.6);
+  assert.equal(cat.walker?.x, 3);
+  assert.equal(cat.low, 1);
+  game.kiwi = new Walker({ x: 10, y: 9 }); // out of the way
+  run(game, 0.5);
+  assert.equal(cat.mood, 'sprint');
+  assert.ok((cat.walker?.x ?? 0) > 5);
+  run(game, 1.5);
+  assert.equal(cat.mood, 'rest');
+  assert.deepEqual(cat.walker?.tile, { x: 14, y: 11 });
+});
+
+test('the cat catches a kiwi that stays in its way', () => {
+  const { game } = withCat(3);
+  game.kiwi = new Walker({ x: 9, y: 11 });
+  run(game, 1.7);
+  assert.equal(game.lives, 2);
+  assert.equal(game.caughtBy, 'cat');
+});
+
+test('the cat sees no further than eight tiles, or through bush', () => {
+  const { game, cat } = withCat(1);
+  game.kiwi = new Walker({ x: 10, y: 11 });
+  game.step(DT);
+  assert.equal(cat.mood, 'prowl');
+  assert.equal(game.maze.look({ x: 1, y: 1 }, { x: 8, y: 1 }, 8), undefined);
+  assert.equal(game.maze.look({ x: 1, y: 11 }, { x: 9, y: 11 }, 8), 'right');
+});
+
+test('eating every grub wins, within the limits for public scores', () => {
+  const game = new Game(seeded(1));
+  game.lives = 99; // it pays no attention to the predators
+  playOut(game);
+  assert.ok(game.won);
+  assert.deepEqual(game.step(1), []);
+  const { boards: { main } } = JSON.parse(readFileSync(new URL('../src/public/scores.json', import.meta.url), 'utf8')) as { boards: { main: { most: number } } };
+  assert.ok(game.score >= game.maze.grubs.length * GRUB_POINTS && game.score < main.most);
 });

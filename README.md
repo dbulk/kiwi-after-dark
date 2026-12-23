@@ -2,7 +2,7 @@
 
 Slip through the night bush as a kiwi, digging up grubs and leading the predators into traps.
 
-**Not playable yet.** For now this holds a small placeholder game, and [design.md](design.md) has the plan.
+**Not playable yet.** For now it has one maze to eat your way around a stoat and a cat, and two traps to bait for them, and [design.md](design.md) has the plan.
 
 ## Put it on your site
 

@@ -6,7 +6,8 @@ What the game is meant to be, and how to get there. **Decided** is settled. **Pr
 
 - You are a kiwi, out at night in a maze of New Zealand bush, eating what you find and staying away from predators.
 - The predators are introduced species that threaten kiwi: stoat, ferret, feral cat and possum.
-- Small food is grubs, wētā or the like. Kiwifruit matters most of the fruit, others may join it, and pavlova is the top prize.
+- The mazes are full of grubs to eat. Each predator has a food it can't resist: egg for the stoat, fish for the cat, kiwifruit for the possum and a meat pie for the ferret. Pavlova is rare, the top prize, and draws them all.
+- Food goes in the traps. Without it a trap does nothing.
 - The opening screen can link to [Predator Free 2050](https://www.doc.govt.nz/nature/pests-and-threats/predator-free-2050/). It's a plain link: no logo, and nothing to suggest that the Department of Conservation is behind the game.
 - Sprites are made outside this repo. Everything has to be recognizable at the size it's played.
 
@@ -16,18 +17,18 @@ What the game is meant to be, and how to get there. **Decided** is settled. **Pr
 
 - **Goal:** eat all the grubs in the maze to finish the night. The next has a new maze or harder predators.
 - **Moving:** along the paths, a tile at a time underneath, drawn smoothly. A turn pressed a little early is kept until the next corner.
-- **Traps:** boxes at fixed spots. Running through one arms it, and the next predator to enter is caught. A sprung trap needs time before it can be armed again, so waiting beside one doesn't work.
+- **Traps:** boxes at fixed spots. Running through one while carrying food baits it. It draws and catches only the predators that like that food, and the others walk through. A sprung trap needs time before it can be baited again.
 - **Coming back:** a caught predator is replaced after a while by another from the edge of the maze, a little faster.
-- **Fruit is bait:** you carry one piece. Drop it to draw predators away or into a trap, or eat it for points. Pavlova is rare, worth the most, and the strongest bait.
+- **Food:** you carry one piece, to put in a trap or eat for points. Only food for the predators in the maze turns up. Pavlova is smelled from furthest away.
 - **Burrows:** a few places to hide, for a short time. Not safe from the ferret.
 - **Lives:** three, to start with.
 
 | Predator | How it hunts | How you beat it | Looks |
 |---|---|---|---|
-| Stoat | follows your scent trail, which fades | lead the trail through an armed trap | small, chestnut, black tail tip |
-| Ferret | patrols, and goes into burrows | leave the burrow in time, or bait it | larger, pale, dark mask |
-| Feral cat | waits, then sprints when it sees you down a path | break its line of sight, or run it over a trap | tall ears, long tail, eyes that shine |
-| Possum | wanders, slowly, and eats fruit | bait it | round, bushy tail, big ears |
+| Stoat | follows your scent trail, which fades | bait a trap with egg, or lead the trail through one that has it | small, chestnut, black tail tip |
+| Ferret | patrols, and goes into burrows | leave the burrow in time, or bait a trap with a meat pie | larger, pale, dark mask |
+| Feral cat | waits, crouches when it sees you down a path, then sprints straight and has to rest | get round a corner, bait a trap with fish, or have it sprint over one that has it | tall ears, long tail, eyes that shine |
+| Possum | wanders, slowly | bait a trap with kiwifruit | round, bushy tail, big ears |
 
 The stoat and ferret are the two most easily confused, so they differ in size, brightness and movement as well as color.
 
@@ -42,30 +43,30 @@ The stoat and ferret are the two most easily confused, so they differ in size, b
 
 ## Size
 
-- Start with mazes 15 tiles wide and 17 high. On a phone 360 px wide, that makes a tile 24 px.
+- Desktop first: judge the maze, art and controls in a desktop window, with a keyboard. Phones need work of their own later, perhaps with their own mazes. Swipes work in the meantime.
+- The first maze is 21 tiles wide and 13 high, to fill a desktop window, with long straight paths for the cat to sprint down.
 - Characters are drawn about one and a half tiles across, over the edges of the path.
-- The score and lives need a strip beside or above the maze, and touch needs room or swipes.
+- The score and lives need a strip beside or above the maze.
 
 ## Sprites
 
-Try one kiwi and one stoat in the maze, at phone size, before making the rest. Sizes are a first guess, at 32 px to a tile.
+Sizes are a first guess, at 32 px to a tile.
 
 | Sprite | Size | Frames |
 |---|---|---|
-| Kiwi | 64×64 | walk 8, peck 5 (made); startled, if a hop in code isn't enough |
-| Stoat | 64×64 | walk 8 (made) |
-| Cat | 64×64 | walk 8, crouch 6 (made) |
+| Kiwi | 64×64 | walk 8, up 8, down 8, peck 5 (made); startled, if a hop in code isn't enough |
+| Stoat | 64×64 | walk 8, up 8, down 8 (made) |
+| Cat | 64×64 | walk 8, up 8, down 8, crouch 6, crouch up 1, crouch down 1 (made) |
 | Ferret | 64×64 | walk 8 (made) |
 | Possum | 64×64 | walk 8 (made) |
 | Trap | 32×32 | idle, armed, sprung (made, drawn in code) |
 | Burrow | 32×32 | 1 (made) |
 | Grub | 16×16 | 1 (made, drawn in code) |
-| Wētā | 32×32 | 1, if we have them |
-| Kiwifruit, pavlova | 32×32 | 1 each (made) |
-| Other fruit | 32×32 | 1 each |
+| Egg, fish, kiwifruit, pavlova | 32×32 | 1 each (made, the egg drawn in code) |
+| Meat pie | 32×32 | 1 |
 | Bush walls and ground | 32×32 | a set of tiles that join up, and a few variations |
 
-- PNG with a clear background. Characters face right, and are mirrored to face left. Facing up and down needs its own frames, or a side view throughout. The test should settle it.
+- PNG with a clear background. Characters face right, and are mirrored to face left. Going up and down needs a back and a front view, as a side view throughout looked wrong in the maze. They come from one turnaround image of eight views, such as `art/kiwi-rotate.png`, and are made to waddle by moving the legs and body in code. The stoat's are at a slight angle, so they're mirrored on every other step, which makes it weave. The cat has three views from behind, and sways through them: right, straight, left, straight. From the front it has one, mirrored on every other step.
 - Every one should be recognizable as a plain silhouette.
 - The art is under `LICENSE-ART.md`, not the MIT `LICENSE`. The ban on training AI has to stay, as it comes from the image generator's terms.
 - `art/` keeps the images as they were generated, and a `-fixed` copy of each still that needed cleaning, which the animations start from. `src/assets/` has the cleaned sheets the game uses: one row of 64×64 frames, facing right. Walks are 8 frames, looped. The kiwi's peck is 5: standing, two on the way down, touching, rising. The cat's crouch is 6, from standing to flat: hold the last, and run them backwards to stand up.
@@ -97,8 +98,6 @@ Rocket Rubble has a fixed-step loop, canvas sizing, sprite loading and touch but
 ## Open questions
 
 - Is trapping needed to finish a night, or only a help?
-- Do predators ever fall for bait twice?
+- Food keeps coming, so a player could leave the last grub and collect points for ever. Should it run out?
 - Hand-made mazes, generated ones, or both?
 - Is part of the maze ever dark, or is the whole of it always in view?
-- Which fruit besides kiwifruit: feijoa, tamarillo, pineapple chunks?
-- Grubs, wētā, or grubs with wētā as something rarer?
