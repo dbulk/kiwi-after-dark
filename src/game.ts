@@ -25,7 +25,7 @@ const KIWI_SPEED = 4.5; // tiles a second
 const REACH = 0.6; // tiles between the kiwi and the predator that catches it
 const FRIGHT_SECONDS = 1.5; // when nothing moves, after the kiwi is caught
 
-export type GameEvent = 'grub' | 'armed' | 'trapped' | 'caught' | 'over' | 'won' | 'picked' | 'eaten' | 'spotted';
+export type GameEvent = 'grub' | 'armed' | 'trapped' | 'caught' | 'over' | 'won' | 'picked' | 'eaten' | 'spotted' | 'burrow';
 
 export type FoodKind = keyof typeof FOODS;
 
@@ -162,6 +162,13 @@ export class Game {
 
   private arrive (events: GameEvent[]): void {
     const { tile } = this.kiwi;
+    if (this.isBurrow(tile)) {
+      const other = this.maze.burrows.find((burrow) => !same(burrow, tile)) ?? tile;
+      this.kiwi.jump(other);
+      [this.wanted] = this.maze.exits(other); // the same way it went in, as they're on opposite edges
+      events.push('burrow');
+      return;
+    }
     if (this.left.delete(this.key(tile))) {
       this.score += GRUB_POINTS;
       events.push(this.won ? 'won' : 'grub');
@@ -244,7 +251,12 @@ export class Game {
 
   private steer (): Direction | undefined {
     const { tile, direction } = this.kiwi;
-    return [this.wanted, direction].find((way) => way !== undefined && this.maze.canGo(tile, way));
+    return [this.wanted, direction].find((way) => way !== undefined &&
+      (this.maze.canGo(tile, way) || this.isBurrow({ x: tile.x + DIRECTIONS[way].x, y: tile.y + DIRECTIONS[way].y })));
+  }
+
+  private isBurrow (tile: Tile): boolean {
+    return this.maze.burrows.some((burrow) => same(burrow, tile));
   }
 
   private trapAt (tile: Tile): Trap | undefined {

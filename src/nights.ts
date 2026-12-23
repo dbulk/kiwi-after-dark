@@ -24,16 +24,18 @@ export interface Night extends Difficulty {
 // One more comes on each of the first nights, until all four are there. Later a second of each comes, in the same order.
 const ARRIVALS: readonly PredatorKind[] = ['stoat', 'possum', 'cat', 'ferret'];
 const FIRST_NIGHT_WITH = 2; // of them
+const BURROWS_FROM = 5; // the first night with them
 const HARDEST = 10; // nights after all four have come
 const SECONDS_FROM = 11; // the night the first of the second ones comes, when the mazes start again
 
 /** Counted from 1. The mazes start again after the last of them. */
 export function night (number: number): Night {
+  const map = MAPS[(number - 1) % MAPS.length];
   const allHere = ARRIVALS.length - FIRST_NIGHT_WITH + 1;
   const harder = Math.min(1, Math.max(0, number - allHere) / HARDEST);
   const between = (easy: number, hard: number): number => easy + (hard - easy) * harder;
   return {
-    map: MAPS[(number - 1) % MAPS.length],
+    map: number < BURROWS_FROM ? map.replace(/B/g, '#') : map,
     predators: [...ARRIVALS.slice(0, FIRST_NIGHT_WITH + number - 1), ...ARRIVALS.slice(0, Math.max(0, number - SECONDS_FROM + 1))],
     faster: between(0, 0.5),
     awaySeconds: between(6, 3),
@@ -45,7 +47,8 @@ export function night (number: number): Night {
 }
 
 /**
- * # is bush, . is a path with a grub on it, T is a trap, and K is where the kiwi starts. 1 to 4 are where the predators
+ * # is bush, . is a path with a grub on it, T is a trap, B is a burrow, in the bush beside a
+ * path, and K is where the kiwi starts. 1 to 4 are where the predators
  * do, in the order they arrive.
  */
 export const MAPS: readonly string[] = [
@@ -57,7 +60,7 @@ export const MAPS: readonly string[] = [
 #....#.........#....#
 #.##T#.#######.#.##.#
 #.##.............##.#
-#....##.##.##.##....#
+B....##.##.##.##....B
 #.##.#.........#.##.#
 #.##.#.#######.#T##.#
 #.........K.........#
@@ -66,7 +69,7 @@ export const MAPS: readonly string[] = [
 #####################`,
   // Long straights, for the cat
   `
-#####################
+#######B#############
 #2........T........1#
 #.####.#######.####.#
 #.####.#######.####.#
@@ -78,7 +81,7 @@ export const MAPS: readonly string[] = [
 #.####.#######.####.#
 #.####.#######.####.#
 #4.................3#
-#####################`,
+#############B#######`,
   // Rooms, one inside another
   `
 #####################
@@ -86,9 +89,9 @@ export const MAPS: readonly string[] = [
 #.###.#########.###.#
 #.#...#...T...#...#.#
 #.#.###.#####.###.#.#
-#...#...........#...#
+B...#...........#...#
 #.#.#.#########.#.#.#
-#.#...#.......#...#.#
+#.#...#.......#...#.B
 #.###.#.#####.#.###.#
 #...#.....K.....#...#
 #.#.###.#####.###.#.#
@@ -101,9 +104,9 @@ export const MAPS: readonly string[] = [
 #.##.##.##T##.##.##.#
 #...................#
 ##.##T##.###.##.##.##
-#...................#
+#...................B
 #.##.##.##.##.##.##.#
-#.........K.........#
+B.........K.........#
 ##.##.##.###.##.##.##
 #...................#
 #.##.##.##.##.##.##.#
@@ -111,7 +114,7 @@ export const MAPS: readonly string[] = [
 #####################`,
   // Straights that go up and down
   `
-#####################
+######B##############
 #2.......T.........1#
 #.#.##.#.#.#.#.##.#.#
 #.#.##.#.#.#.#.##.#.#
@@ -123,7 +126,7 @@ export const MAPS: readonly string[] = [
 #.#....#.#.#.#....#.#
 #.#.##.#.#.#.#.##.#.#
 #4.................3#
-#####################`,
+##############B######`,
   // A ridge through the middle
   `
 #####################
@@ -132,7 +135,7 @@ export const MAPS: readonly string[] = [
 #.#.....#...#.....#.#
 #.#.###.##T##.###.#.#
 #...#...........#...#
-#.#.#.###.###.#.#.#.#
+B.#.#.###.###.#.#.#.B
 #.#.T.#.......#.T.#.#
 #.###.#.#####.#.###.#
 #.....#...K...#.....#
@@ -146,9 +149,9 @@ export const MAPS: readonly string[] = [
 #.#.###.#.#.#.###.#.#
 #.#...#...#...#...#.#
 #.###.###.#.###.###.#
-#.....#...#...#.....#
+B.....#...#...#.....#
 #.###T#.#####.#T###.#
-#.#...#...K...#...#.#
+#.#...#...K...#...#.B
 #.#.#####.#.#####.#.#
 #.#.....#.#.#.....#.#
 #.#.###.#.#.#.###.#.#
@@ -156,7 +159,7 @@ export const MAPS: readonly string[] = [
 #####################`,
   // The long way round
   `
-#####################
+########B############
 #2.................1#
 #.#######.#########.#
 #.#.......#.......#.#
@@ -168,7 +171,7 @@ export const MAPS: readonly string[] = [
 #.#..T....#.......#.#
 #.#######.#T#######.#
 #4.................3#
-#####################`,
+############B########`,
   // Few ways out
   `
 #####################
@@ -176,9 +179,9 @@ export const MAPS: readonly string[] = [
 #.#.#.####.####T#.#.#
 #.#...#.......#...#.#
 #.###.#.#####.#.###.#
-#...#.#.......#.#...#
+B...#.#.......#.#...#
 ###.#.####.####.#.###
-#...#.....K.....#...#
+#...#.....K.....#...B
 #.#####.#####.#####.#
 #.....#.......#.....#
 #.###.####T####.###.#
@@ -186,7 +189,7 @@ export const MAPS: readonly string[] = [
 #####################`,
   // Tight at the edges, with one way through the middle
   `
-#####################
+#######B#############
 #2....#...T...#....1#
 #.###.#.#####.#.###.#
 #.#.......#.......#.#
@@ -198,5 +201,5 @@ export const MAPS: readonly string[] = [
 #.#...#...#...#...#.#
 #.#.###.#####.###.#.#
 #4........T........3#
-#####################`
+#############B#######`
 ];

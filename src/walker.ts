@@ -67,6 +67,12 @@ export class Walker {
     return { x: this.from.x + x, y: this.from.y + y };
   }
 
+  /** Goes on from the middle of another tile */
+  jump (tile: Tile): void {
+    this.from = tile;
+    this.progress = 0;
+  }
+
   /** Looks that way, without going */
   face (direction: Direction): void {
     this.heading = direction;

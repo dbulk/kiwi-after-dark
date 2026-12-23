@@ -93,15 +93,28 @@ class GameElement extends Shell {
     const { game } = this;
     this.hear(game.step(dt));
     if (game.won) {
-      const already = night(this.night).predators;
+      const news = this.news();
       this.night++;
       this.game = new Game(seeded(Date.now()), night(this.night), game);
-      const { predators } = night(this.night);
-      const arrival = predators.length > already.length ? predators[predators.length - 1] : undefined;
-      this.interrupt(`Night ${this.night}`, arrival === undefined ? [] : [`Watch out for ${already.includes(arrival) ? 'another' : 'the'} ${arrival}.`], 'Go');
+      this.interrupt(`Night ${this.night}`, news, 'Go');
     } else if (game.over) {
       this.finish(game.score, `The ${game.caughtBy} got you`, `You made it to night ${this.night}. `);
     }
+  }
+
+  /** What the next night has that this one doesn't */
+  private news (): string[] {
+    const { predators: already } = night(this.night);
+    const { predators, map } = night(this.night + 1);
+    const news: string[] = [];
+    if (predators.length > already.length) {
+      const arrival = predators[predators.length - 1];
+      news.push(`Watch out for ${already.includes(arrival) ? 'another' : 'the'} ${arrival}.`);
+    }
+    if (map.includes('B') && this.game.maze.burrows.length === 0) {
+      news.push('There are two burrows. Go in one, and come out of the other.');
+    }
+    return news;
   }
 
   private draw (): void {

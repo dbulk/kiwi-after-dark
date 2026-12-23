@@ -21,13 +21,13 @@ What the game is meant to be, and how to get there. **Decided** is settled. **Pr
 - **Traps:** boxes at fixed spots. Running through one while carrying food baits it. It draws and catches only the predators that like that food, and the others walk through. A sprung trap needs time before it can be baited again.
 - **Coming back:** a caught predator is replaced after a while by another from the edge of the maze, a little faster.
 - **Food:** you carry one piece, to put in a trap or eat for points. Only food for the predators in the maze turns up, and only two pieces a night for each of them, so nobody can leave the last grub and collect points for ever. Pavlova is smelled from furthest away.
-- **Burrows:** a few places to hide, for a short time. Not safe from the ferret.
+- **Burrows:** two in each maze from the fifth night, in the bush at its edge. The kiwi runs into one and out of the other, still going the same way, as they're on opposite edges. There's no key for it. No predator can use them, or see or smell through them.
 - **Lives:** three, to start with.
 
 | Predator | How it hunts | How you beat it | Looks |
 |---|---|---|---|
 | Stoat | follows your scent trail, which fades | bait a trap with egg, or lead the trail through one that has it | small, chestnut, black tail tip |
-| Ferret | patrols, and goes into burrows | leave the burrow in time, or bait a trap with a meat pie | larger, pale, dark mask |
+| Ferret | patrols, straight from one place to the next | bait a trap with a meat pie | larger, pale, dark mask |
 | Feral cat | waits, crouches when it sees you down a path, then sprints straight and has to rest | get round a corner, bait a trap with fish, or have it sprint over one that has it | tall ears, long tail, eyes that shine |
 | Possum | wanders, slowly | bait a trap with kiwifruit | round, bushy tail, big ears |
 
