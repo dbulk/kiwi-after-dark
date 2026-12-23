@@ -1,9 +1,11 @@
 export default `
 :host {
-  --fg: #1b1b1b;
-  --bg: #fff;
-  --line: #d0d3d6;
-  --key: #dfe2e5;
+  /* Always at night, whatever the page's color scheme */
+  color-scheme: dark;
+  --fg: #eef2f4;
+  --bg: #101c2b;
+  --line: #34465a;
+  --key: #2c3f55;
   --accent: #2f6fbd;
   /* Fills the box it's given, and measures itself by it */
   display: block;
@@ -16,20 +18,12 @@ export default `
   color: var(--fg);
   font-family: system-ui, sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :host {
-    --fg: #f2f2f2;
-    --bg: #17181a;
-    --line: #3d4043;
-    --key: #45494d;
-  }
-}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-/* As wide as its height leaves room for */
-.page { width: min(100%, max(200px, 100cqh - 100px), 560px); margin: 0 auto; padding: 10px; }
-header { display: flex; align-items: center; gap: 8px; }
+/* As wide as its height leaves room for. The maze is 15 tiles by 17, and goes right to the sides of a phone. */
+.page { width: min(100%, max(200px, (100cqh - 92px) * 15 / 17), 720px); min-height: 100%; margin: 0 auto; padding: 10px 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+header { padding: 0 10px; display: flex; align-items: center; gap: 8px; }
 h1 { flex: 1; margin: 0; font-size: 22px; }
 
 button {
@@ -104,8 +98,6 @@ dialog .other { margin: 0 8px 0 0; }
 .scores .none::before { content: none; }
 
 /* This game */
-.time { margin: 8px 0; font-variant-numeric: tabular-nums; }
-.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.board button { aspect-ratio: 1; padding: 0; font-size: 32px; }
-.covered button { color: transparent; }
+.status { margin: 6px 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.page canvas { display: block; width: 100%; }
 `;

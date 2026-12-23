@@ -4,8 +4,7 @@ import { load, save } from './storage.ts';
 const VOLUME = 0.08;
 
 const tones: Record<GameEvent, { pitch: number, seconds: number }> = {
-  right: { pitch: 459, seconds: 0.06 },
-  wrong: { pitch: 160, seconds: 0.15 },
+  grub: { pitch: 459, seconds: 0.04 },
   won: { pitch: 690, seconds: 0.3 }
 };
 

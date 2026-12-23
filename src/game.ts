@@ -1,42 +1,74 @@
-import { shuffle, type Random } from './random.ts';
+import { DIRECTIONS, FIRST_NIGHT, Maze, type Direction, type Tile } from './maze.ts';
+import type { Random } from './random.ts';
+import { Walker } from './walker.ts';
 
-export const COUNT = 9;
+export const GRUB_POINTS = 10;
+const KIWI_SPEED = 4.5; // tiles a second
+const STOAT_SPEED = 3.8;
 
-export type GameEvent = 'right' | 'wrong' | 'won';
+export type GameEvent = 'grub' | 'won';
 
-/** The rules: tap the numbers in order. Time is in seconds, and only passes in step(). */
+/** The rules: eat every grub in the maze. The stoat only wanders for now, and does no harm. */
 export class Game {
-  readonly numbers: readonly number[];
-  next = 1;
-  time = 0;
+  readonly maze = new Maze(FIRST_NIGHT);
+  readonly kiwi = new Walker(this.maze.kiwi);
+  readonly stoat = new Walker(this.maze.stoat);
+  score = 0;
+  private readonly random: Random;
+  private readonly left = new Map(this.maze.grubs.map((tile) => [this.key(tile), tile]));
+  private wanted: Direction | undefined; // kept until there's a corner for it
 
   constructor (random: Random) {
-    this.numbers = shuffle(Array.from({ length: COUNT }, (_, i) => i + 1), random);
+    this.random = random;
+  }
+
+  get grubs (): Tile[] {
+    return [...this.left.values()];
   }
 
   get won (): boolean {
-    return this.next > COUNT;
+    return this.left.size === 0;
   }
 
-  /** Higher is better, as the tables put the highest first. Never quite 10,000. */
-  get score (): number {
-    return this.won ? Math.round(10_000 / (1 + this.time)) : 0;
-  }
-
-  step (dt: number): void {
-    if (!this.won) {
-      this.time += dt;
+  /** Now if it can, and otherwise at the next corner that allows it */
+  turn (direction: Direction): void {
+    this.wanted = direction;
+    const { kiwi } = this;
+    if (kiwi.direction !== undefined && DIRECTIONS[kiwi.direction].opposite === direction) {
+      kiwi.reverse();
     }
   }
 
-  tap (number: number): GameEvent | null {
-    if (this.won || number < this.next) {
-      return null;
+  /** Time is in seconds, and only passes here */
+  step (dt: number): GameEvent[] {
+    const events: GameEvent[] = [];
+    if (this.won) {
+      return events;
     }
-    if (number !== this.next) {
-      return 'wrong';
-    }
-    this.next++;
-    return this.won ? 'won' : 'right';
+    this.kiwi.walk(KIWI_SPEED * dt, () => this.steer(), () => {
+      if (this.left.delete(this.key(this.kiwi.tile))) {
+        this.score += GRUB_POINTS;
+        events.push(this.won ? 'won' : 'grub');
+      }
+    });
+    this.stoat.walk(STOAT_SPEED * dt, () => this.wander(this.stoat));
+    return events;
+  }
+
+  private steer (): Direction | undefined {
+    const { tile, direction } = this.kiwi;
+    return [this.wanted, direction].find((way) => way !== undefined && this.maze.canGo(tile, way));
+  }
+
+  /** Any way but back, unless there's no other */
+  private wander ({ tile, direction }: Walker): Direction | undefined {
+    const exits = this.maze.exits(tile);
+    const onward = exits.filter((way) => direction === undefined || way !== DIRECTIONS[direction].opposite);
+    const ways = onward.length > 0 ? onward : exits;
+    return ways[Math.floor(this.random() * ways.length)];
+  }
+
+  private key ({ x, y }: Tile): number {
+    return y * this.maze.width + x;
   }
 }

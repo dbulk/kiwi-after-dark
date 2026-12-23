@@ -1,5 +1,5 @@
 {
   "boards": {
-    "main": { "most": 10000, "perSecond": 5000 }
+    "main": { "most": 1180, "perSecond": 100 }
   }
 }
