@@ -370,7 +370,9 @@ test('the possum is caught with kiwifruit and the ferret with a pie, and only th
 test('every maze can be finished, and a night is worth far less than the public limit', () => {
   const { boards: { main } } = JSON.parse(readFileSync(new URL('../src/public/scores.json', import.meta.url), 'utf8')) as { boards: { main: { most: number } } };
   for (const number of MAPS.keys()) {
-    const game = new Game(seeded(1), night(number + 1), { score: 0, lives: 9999 });
+    const tonight = night(number + 1);
+    const map = tonight.map.replace(/B/g, '#'); // it doesn't know about burrows, and no grub is in one
+    const game = new Game(seeded(1), { ...tonight, map }, { score: 0, lives: 9999 });
     if (number > 0) {
       game.predators.forEach(remove); // it pays them no attention, and can get stuck once it's been caught
     }
@@ -418,4 +420,45 @@ test('the second of each predator starts in another corner from the first, and a
   game.kiwi = new Walker({ x: 1, y: 11 });
   run(game, 0.4);
   assert.equal(stoats.filter(({ walker }) => walker === undefined).length, 1);
+});
+
+test('the kiwi goes in one burrow and straight out of the other, both ways, in every maze', () => {
+  for (const map of MAPS) {
+    for (const from of [0, 1]) {
+      const game = new Game(seeded(1), { ...night(5), map });
+      game.predators.forEach(remove);
+      const { maze } = game;
+      const [out] = maze.exits(maze.burrows[1 - from]);
+      const [exit] = maze.exits(maze.burrows[from]);
+      const beside = { x: maze.burrows[from].x + DIRECTIONS[exit].x, y: maze.burrows[from].y + DIRECTIONS[exit].y };
+      game.kiwi = new Walker(beside);
+      game.turn(DIRECTIONS[exit].opposite);
+      let used = 0;
+      for (let i = 0; i < 0.35 / DT; i++) {
+        used += game.step(DT).filter((event) => event === 'burrow').length;
+      }
+      assert.equal(used, 1);
+      assert.equal(game.kiwi.direction, out);
+      assert.equal(out, DIRECTIONS[exit].opposite); // still going the same way
+      assert.deepEqual(game.kiwi.tile, maze.burrows[1 - from]);
+      run(game, 0.2);
+      assert.ok(maze.isOpen(game.kiwi.tile.x, game.kiwi.tile.y));
+    }
+  }
+});
+
+test('the stoat loses the trail at a burrow, and never goes in', () => {
+  const game = new Game(seeded(1), { ...night(5), map: MAPS[0], predators: ['stoat'] });
+  const [stoat] = game.predators;
+  game.kiwi = new Walker({ x: 3, y: 6 });
+  stoat.walker = new Walker({ x: 5, y: 7 });
+  game.turn('left');
+  run(game, 0.8); // in at the left, and out at the right
+  assert.ok(game.kiwi.x > 18);
+  stoat.walker = new Walker({ x: 2, y: 6 });
+  for (let i = 0; i < 240 * 8; i++) {
+    game.step(DT);
+    assert.ok(game.maze.isOpen(stoat.walker.tile.x, stoat.walker.tile.y));
+  }
+  assert.equal(stoat.alert, false);
 });

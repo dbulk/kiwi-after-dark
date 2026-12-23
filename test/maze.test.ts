@@ -53,5 +53,17 @@ test('two predators come on the first night, then up to four, then a second of e
   assert.equal(night(3).faster, 0);
   assert.ok(night(4).faster > 0 && night(5).awaySeconds < night(4).awaySeconds);
   assert.deepEqual({ ...night(23) }, { ...night(33) });
-  assert.equal(night(11).map, night(1).map);
+  assert.equal(night(15).map, night(5).map);
+});
+
+test('there are two burrows from the fifth night, each beside one path, and well away from where predators start', () => {
+  assert.deepEqual([1, 4, 5, 11].map((number) => new Maze(night(number).map).burrows.length), [0, 0, 2, 2]);
+  for (const map of MAPS) {
+    const maze = new Maze(map);
+    assert.equal(maze.burrows.length, 2);
+    for (const { x, y } of maze.burrows) {
+      assert.equal(maze.exits({ x, y }).length, 1);
+      assert.ok(maze.starts.every((start) => Math.abs(start.x - x) + Math.abs(start.y - y) >= 5));
+    }
+  }
 });

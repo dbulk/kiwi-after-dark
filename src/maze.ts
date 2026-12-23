@@ -9,11 +9,15 @@ export const DIRECTIONS: Readonly<Record<Direction, Tile & { readonly opposite: 
   right: { x: 1, y: 0, opposite: 'left' }
 };
 
+const BUSH = '#B';
+
 export class Maze {
   readonly width: number;
   readonly height: number;
   readonly grubs: readonly Tile[];
   readonly traps: readonly Tile[];
+  /** Two, or none. Only the kiwi can go in one, so to everything else they're bush. */
+  readonly burrows: readonly Tile[];
   readonly kiwi: Tile;
   /** Where each predator starts */
   readonly starts: readonly Tile[];
@@ -25,12 +29,13 @@ export class Maze {
     this.height = this.rows.length;
     this.grubs = this.find('.');
     this.traps = this.find('T');
+    this.burrows = this.find('B');
     [this.kiwi] = this.find('K');
     this.starts = ['1', '2', '3', '4'].flatMap((mark) => this.find(mark));
   }
 
   isOpen (x: number, y: number): boolean {
-    return (this.rows[y]?.[x] ?? '#') !== '#';
+    return !BUSH.includes(this.rows[y]?.[x] ?? '#');
   }
 
   canGo ({ x, y }: Tile, direction: Direction): boolean {
@@ -87,7 +92,7 @@ export class Maze {
 
   /** Every tile of path */
   get paths (): Tile[] {
-    return this.rows.flatMap((row, y) => [...row].flatMap((at, x) => at === '#' ? [] : [{ x, y }]));
+    return this.rows.flatMap((row, y) => [...row].flatMap((at, x) => BUSH.includes(at) ? [] : [{ x, y }]));
   }
 
   private find (mark: string): Tile[] {

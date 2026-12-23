@@ -2,7 +2,7 @@
 
 Slip through the night bush as a kiwi, digging up grubs and leading the predators into traps.
 
-**Not playable yet.** It has ten mazes and all four predators, but not its burrows yet, and [design.md](design.md) has the plan.
+**Not playable yet.** It has ten mazes, all four predators and burrows, and [design.md](design.md) has the plan.
 
 ## Put it on your site
 

@@ -1,3 +1,4 @@
+import burrow from './assets/burrow.png';
 import catCrouch from './assets/cat-crouch.png';
 import catCrouchDown from './assets/cat-crouch-down.png';
 import catCrouchUp from './assets/cat-crouch-up.png';
@@ -84,6 +85,7 @@ export class Renderer {
   readonly loaded: Promise<unknown>;
   private readonly context = context2d(this.canvas);
   private readonly sprites = {
+    burrow: load(burrow),
     catCrouch: load(catCrouch),
     catCrouchDown: load(catCrouchDown),
     catCrouchUp: load(catCrouchUp),
@@ -128,6 +130,9 @@ export class Renderer {
     }
     context.imageSmoothingEnabled = false;
     context.drawImage(this.ground, 0, 0);
+    for (const { x, y } of game.maze.burrows) {
+      this.drawFrame(sprites.burrow, 0, 32, x, y);
+    }
     for (const { x, y } of game.grubs) {
       this.drawFrame(sprites.grub, 0, 16, x, y);
     }
