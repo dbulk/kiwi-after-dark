@@ -2,7 +2,7 @@
 
 Slip through the night bush as a kiwi, digging up grubs and leading the predators into traps.
 
-**Not playable yet.** It has ten mazes, all four predators and burrows, and [design.md](design.md) has the plan.
+There are ten mazes, one for each night, and four predators: stoat, ferret, cat and possum. Each hunts in its own way, and has a food that will lure it into a trap. [design.md](design.md) has the rules and the thinking behind them.
 
 ## Put it on your site
 

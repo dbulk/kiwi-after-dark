@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.1.0 - 2026-12-22
 
 - A start screen, with the kiwi walking through the bush at night. High scores, how to play and credits open inside it
 - Ten mazes, one for each night. Eat every grub to get to the next, where there are more predators, or harder ones
