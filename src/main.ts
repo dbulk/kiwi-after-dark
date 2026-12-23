@@ -119,7 +119,7 @@ class GameElement extends Shell {
 
   private draw (): void {
     const { game, renderer: { canvas } } = this;
-    this.renderer.draw(game);
+    this.renderer.draw(game, this.night);
     const carrying = game.carrying === undefined ? '' : `. Carrying ${game.carrying}: put it in a trap, or E to eat it`;
     const status = `Night ${this.night}, score ${this.formatScore(game.score)}, lives ${game.lives}${carrying}`;
     if (this.status.textContent !== status) {

@@ -45,6 +45,7 @@ The stoat and ferret are the two most easily confused, so they differ in size, b
 ## Size
 
 - Desktop first: judge the maze, art and controls in a desktop window, with a keyboard. Phones need work of their own later, perhaps with their own mazes. Swipes work in the meantime.
+- The bush is drawn in code, by `bush.ts`, and is different each night: ferns, beech forest, manuka in flower, flax swamp and pohutukawa by the sea, and then round again. The paths stay about as bright in all of them, so that the animals and grubs stand out as well.
 - Every maze is 21 tiles wide and 13 high, to fill a desktop window.
 - Characters are drawn about one and a half tiles across, over the edges of the path.
 - The score and lives need a strip beside or above the maze.
@@ -65,7 +66,6 @@ Sizes are a first guess, at 32 px to a tile.
 | Grub | 16×16 | 1 (made, drawn in code) |
 | Egg, fish, kiwifruit, pavlova | 32×32 | 1 each (made, the egg drawn in code) |
 | Meat pie | 32×32 | 1 (made) |
-| Bush walls and ground | 32×32 | a set of tiles that join up, and a few variations |
 
 - PNG with a clear background. Characters face right, and are mirrored to face left. Going up and down needs a back and a front view, as a side view throughout looked wrong in the maze. They come from one turnaround image of eight views, such as `art/kiwi-rotate.png`, and are made to waddle by moving the legs and body in code. The stoat's are at a slight angle, so they're mirrored on every other step, which makes it weave. The cat has three views from behind, and sways through them: right, straight, left, straight. From the front it has one, mirrored on every other step. The ferret is done the same way, and so is the possum from behind. From the front the possum faces straight at us, so its feet are moved in code.
 - Every one should be recognizable as a plain silhouette.
