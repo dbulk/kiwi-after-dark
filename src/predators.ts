@@ -7,7 +7,7 @@ const CLEAR = 6; // tiles between the kiwi and where it comes in, at least
 const FASTER = 0.1; // for each one trapped before
 const MOST_FASTER = 0.7;
 
-export type PredatorKind = 'stoat' | 'cat';
+export type PredatorKind = 'stoat' | 'cat' | 'possum' | 'ferret';
 
 /** What a predator can sense, and where it can go */
 export interface World {
@@ -190,6 +190,46 @@ export class Cat extends Predator {
     this.left = left;
     this.alert = mood === 'crouch' || mood === 'sprint';
   }
+}
+
+/** Wanders, slowly, and pays the kiwi no attention */
+export class Possum extends Predator {
+  readonly kind = 'possum';
+
+  protected move (walker: Walker, dt: number, world: World, arrive: () => void): void {
+    walker.walk((2 + this.faster) * dt, () => world.lure(this.kind, walker.tile) ?? wander(world, walker), arrive);
+  }
+}
+
+/** Patrols: picks a place in the maze, goes straight there, and picks another */
+export class Ferret extends Predator {
+  readonly kind = 'ferret';
+  private goal: Tile | undefined;
+
+  protected move (walker: Walker, dt: number, world: World, arrive: () => void): void {
+    walker.walk((3.6 + this.faster) * dt, () => world.lure(this.kind, walker.tile) ?? this.patrol(walker, world), arrive);
+  }
+
+  protected override calm (): void {
+    super.calm();
+    this.goal = undefined;
+  }
+
+  private patrol (walker: Walker, world: World): Direction | undefined {
+    const { maze, random } = world;
+    const { tile } = walker;
+    if (this.goal === undefined || (this.goal.x === tile.x && this.goal.y === tile.y)) {
+      const places = maze.paths.filter(({ x, y }) => x !== tile.x || y !== tile.y);
+      this.goal = places[Math.floor(random() * places.length)];
+    }
+    return maze.wayTo(tile, this.goal, Infinity) ?? wander(world, walker);
+  }
+}
+
+const PREDATORS = { stoat: Stoat, cat: Cat, possum: Possum, ferret: Ferret };
+
+export function createPredator (kind: PredatorKind, start: Tile): Predator {
+  return new PREDATORS[kind](start);
 }
 
 /** Any way but back, unless there's no other */

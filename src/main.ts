@@ -2,21 +2,22 @@ import { el } from './dom.ts';
 import { Game, type GameEvent } from './game.ts';
 import { Swipes, keyDirection } from './input.ts';
 import { Loop } from './loop.ts';
+import type { PredatorKind } from './predators.ts';
 import { seeded } from './random.ts';
 import { Renderer } from './renderer.ts';
 import { Shell, type Content } from './shell.ts';
 
-const HELP = `Eat every grub, and stay away from the stoat and the cat. The stoat follows your scent. The cat lies in wait, and sprints when it sees you down a path.
+/** In the first maze. For now it's these two, to try them out. */
+const PREDATORS: readonly PredatorKind[] = ['ferret', 'possum'];
 
-Pick up food and run through a trap to bait it. Eggs catch the stoat, fish catches the cat, and pavlova catches either. Or eat the food yourself, for points.
+const HELP = `Eat every grub, and don't get caught.
 
-Move: arrow keys or WASD, or swipe
-Eat what you carry: E, or tap`;
+Arrow keys, WASD or swipe`;
 
 const onButton = (event: Event): boolean => event.composedPath()[0] instanceof HTMLButtonElement;
 
 class GameElement extends Shell {
-  private game = new Game(seeded(Date.now()));
+  private game = new Game(seeded(Date.now()), PREDATORS);
   private readonly renderer = new Renderer();
   private readonly status = el('p', { className: 'status' });
   private readonly swipes = new Swipes();
@@ -49,7 +50,7 @@ class GameElement extends Shell {
   }
 
   protected newGame (): void {
-    this.game = new Game(seeded(Date.now()));
+    this.game = new Game(seeded(Date.now()), PREDATORS);
   }
 
   protected setPlaying (playing: boolean): void {
@@ -104,7 +105,7 @@ class GameElement extends Shell {
     const status = `Score ${this.formatScore(game.score)}, lives ${game.lives}${carrying}`;
     if (this.status.textContent !== status) {
       this.status.textContent = status;
-      canvas.ariaLabel = `A kiwi in a maze of bush, with a stoat and a cat about. Lives: ${game.lives}, grubs left: ${game.grubs.length}`;
+      canvas.ariaLabel = `A kiwi in a maze of bush, with a ${PREDATORS.join(' and a ')} about. Lives: ${game.lives}, grubs left: ${game.grubs.length}`;
     }
   }
 }

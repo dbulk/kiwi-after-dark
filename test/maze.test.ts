@@ -15,7 +15,7 @@ test('the maze is a rectangle, closed all the way round', () => {
   }
 });
 
-test('the kiwi can reach every grub and the stoat, and nowhere is a dead end', () => {
+test('the kiwi can reach every grub and predator, and nowhere is a dead end', () => {
   const seen = new Set([`${maze.kiwi.x},${maze.kiwi.y}`]);
   const waiting = [maze.kiwi];
   for (let tile = waiting.pop(); tile !== undefined; tile = waiting.pop()) {
@@ -29,5 +29,5 @@ test('the kiwi can reach every grub and the stoat, and nowhere is a dead end', (
       }
     }
   }
-  assert.ok([...maze.grubs, maze.stoat].every(({ x, y }) => seen.has(`${x},${y}`)));
+  assert.ok([...maze.grubs, ...maze.starts].every(({ x, y }) => seen.has(`${x},${y}`)));
 });

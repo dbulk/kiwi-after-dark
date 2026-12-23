@@ -57,16 +57,16 @@ Sizes are a first guess, at 32 px to a tile.
 | Kiwi | 64×64 | walk 8, up 8, down 8, peck 5 (made); startled, if a hop in code isn't enough |
 | Stoat | 64×64 | walk 8, up 8, down 8 (made) |
 | Cat | 64×64 | walk 8, up 8, down 8, crouch 6, crouch up 1, crouch down 1 (made) |
-| Ferret | 64×64 | walk 8 (made) |
-| Possum | 64×64 | walk 8 (made) |
+| Ferret | 64×64 | walk 8, up 8, down 8 (made) |
+| Possum | 64×64 | walk 8, up 8, down 8 (made) |
 | Trap | 32×32 | idle, armed, sprung (made, drawn in code) |
 | Burrow | 32×32 | 1 (made) |
 | Grub | 16×16 | 1 (made, drawn in code) |
 | Egg, fish, kiwifruit, pavlova | 32×32 | 1 each (made, the egg drawn in code) |
-| Meat pie | 32×32 | 1 |
+| Meat pie | 32×32 | 1 (made) |
 | Bush walls and ground | 32×32 | a set of tiles that join up, and a few variations |
 
-- PNG with a clear background. Characters face right, and are mirrored to face left. Going up and down needs a back and a front view, as a side view throughout looked wrong in the maze. They come from one turnaround image of eight views, such as `art/kiwi-rotate.png`, and are made to waddle by moving the legs and body in code. The stoat's are at a slight angle, so they're mirrored on every other step, which makes it weave. The cat has three views from behind, and sways through them: right, straight, left, straight. From the front it has one, mirrored on every other step.
+- PNG with a clear background. Characters face right, and are mirrored to face left. Going up and down needs a back and a front view, as a side view throughout looked wrong in the maze. They come from one turnaround image of eight views, such as `art/kiwi-rotate.png`, and are made to waddle by moving the legs and body in code. The stoat's are at a slight angle, so they're mirrored on every other step, which makes it weave. The cat has three views from behind, and sways through them: right, straight, left, straight. From the front it has one, mirrored on every other step. The ferret is done the same way, and so is the possum from behind. From the front the possum faces straight at us, so its feet are moved in code.
 - Every one should be recognizable as a plain silhouette.
 - The art is under `LICENSE-ART.md`, not the MIT `LICENSE`. The ban on training AI has to stay, as it comes from the image generator's terms.
 - `art/` keeps the images as they were generated, and a `-fixed` copy of each still that needed cleaning, which the animations start from. `src/assets/` has the cleaned sheets the game uses: one row of 64×64 frames, facing right. Walks are 8 frames, looped. The kiwi's peck is 5: standing, two on the way down, touching, rising. The cat's crouch is 6, from standing to flat: hold the last, and run them backwards to stand up.
