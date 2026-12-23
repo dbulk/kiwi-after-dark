@@ -2,7 +2,7 @@
 
 Slip through the night bush as a kiwi, digging up grubs and leading the predators into traps.
 
-**Not playable yet.** For now it has one maze to eat your way around a ferret and a possum, and two traps to bait for them, and [design.md](design.md) has the plan.
+**Not playable yet.** It has ten mazes and all four predators, but not its burrows yet, and [design.md](design.md) has the plan.
 
 ## Put it on your site
 
