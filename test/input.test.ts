@@ -15,6 +15,14 @@ test('one touch can turn more than once, and small movements do nothing', () => 
   assert.equal(swipes.move(5, 5), undefined);
   assert.equal(swipes.move(30, 8), 'right');
   assert.equal(swipes.move(32, -20), 'up');
-  swipes.end();
+  assert.equal(swipes.end(), false);
   assert.equal(swipes.move(200, 0), undefined);
+});
+
+test('a touch that goes nowhere is a tap', () => {
+  const swipes = new Swipes();
+  assert.equal(swipes.end(), false); // there was no touch
+  swipes.begin(0, 0);
+  swipes.move(3, 3);
+  assert.equal(swipes.end(), true);
 });

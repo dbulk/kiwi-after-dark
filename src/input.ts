@@ -14,9 +14,11 @@ export const keyDirection = (code: string): Direction | undefined => KEYS[code];
 /** Turns a finger's movement into directions. One touch can make several, without lifting. */
 export class Swipes {
   private start: { x: number, y: number } | undefined;
+  private swiped = false;
 
   begin (x: number, y: number): void {
     this.start = { x, y };
+    this.swiped = false;
   }
 
   move (x: number, y: number): Direction | undefined {
@@ -29,13 +31,17 @@ export class Swipes {
       return undefined;
     }
     this.start = { x, y };
+    this.swiped = true;
     if (Math.abs(dx) > Math.abs(dy)) {
       return dx > 0 ? 'right' : 'left';
     }
     return dy > 0 ? 'down' : 'up';
   }
 
-  end (): void {
+  /** Returns whether it was only a tap */
+  end (): boolean {
+    const tapped = this.start !== undefined && !this.swiped;
     this.start = undefined;
+    return tapped;
   }
 }

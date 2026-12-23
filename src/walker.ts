@@ -67,7 +67,8 @@ export class Walker {
     return { x: this.from.x + x, y: this.from.y + y };
   }
 
-  private face (direction: Direction): void {
+  /** Looks that way, without going */
+  face (direction: Direction): void {
     this.heading = direction;
     if (direction === 'left' || direction === 'right') {
       this.side = direction;

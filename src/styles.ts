@@ -21,8 +21,8 @@ export default `
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-/* As wide as its height leaves room for. The maze is 15 tiles by 17, and goes right to the sides of a phone. */
-.page { width: min(100%, max(200px, (100cqh - 92px) * 15 / 17), 720px); min-height: 100%; margin: 0 auto; padding: 10px 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* As wide as its height leaves room for. The game sets --shape to the maze's width over its height. */
+.page { width: min(100%, max(200px, (100cqh - 92px) * var(--shape)), 1400px); min-height: 100%; margin: 0 auto; padding: 10px 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 header { padding: 0 10px; display: flex; align-items: center; gap: 8px; }
 h1 { flex: 1; margin: 0; font-size: 22px; }
 

@@ -5,7 +5,7 @@ import { DIRECTIONS, FIRST_NIGHT, Maze } from '../src/maze.ts';
 const maze = new Maze(FIRST_NIGHT);
 
 test('the maze is a rectangle, closed all the way round', () => {
-  assert.deepEqual([maze.width, maze.height], [15, 17]);
+  assert.deepEqual([maze.width, maze.height], [21, 13]);
   assert.ok(FIRST_NIGHT.trim().split('\n').every((row) => row.length === maze.width));
   for (let x = 0; x < maze.width; x++) {
     assert.ok(!maze.isOpen(x, 0) && !maze.isOpen(x, maze.height - 1));

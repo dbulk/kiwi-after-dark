@@ -24,10 +24,11 @@ function play (): Kiwi {
 
 test('the arrows move the kiwi, and everything stops while it is paused', () => {
   const element = play();
-  const { kiwi, stoat } = element.game;
+  const { kiwi, predators: [{ walker: stoat }] } = element.game;
+  assert.ok(stoat !== undefined);
   press('ArrowLeft');
   wait(0.5);
-  assert.ok(kiwi.x < 7);
+  assert.ok(kiwi.x < 10);
   press('p', 'KeyP');
   assert.equal(element.state, 'paused');
   assert.equal(isRunning(), false);
@@ -43,7 +44,7 @@ test('the last grub ends the game, and the next one starts afresh', () => {
   const element = play();
   const { game } = element;
   const left = (game as unknown as { left: Map<number, unknown> }).left;
-  for (const key of [...left.keys()].filter((key) => key !== 12 * 15 + 6)) {
+  for (const key of [...left.keys()].filter((key) => key !== 9 * 21 + 9)) {
     left.delete(key);
   }
   press('ArrowLeft');

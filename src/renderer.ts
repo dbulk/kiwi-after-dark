@@ -1,21 +1,38 @@
+import catCrouch from './assets/cat-crouch.png';
+import catCrouchDown from './assets/cat-crouch-down.png';
+import catCrouchUp from './assets/cat-crouch-up.png';
+import catDown from './assets/cat-down.png';
+import catUp from './assets/cat-up.png';
+import catWalk from './assets/cat-walk.png';
+import egg from './assets/egg.png';
+import fish from './assets/fish.png';
 import grub from './assets/grub.png';
 import kiwiDown from './assets/kiwi-down.png';
 import kiwiStill from './assets/kiwi-peck.png';
 import kiwiUp from './assets/kiwi-up.png';
 import kiwiWalk from './assets/kiwi-walk.png';
+import pavlova from './assets/pavlova.png';
 import stoatDown from './assets/stoat-down.png';
 import stoatUp from './assets/stoat-up.png';
 import stoatWalk from './assets/stoat-walk.png';
-import type { Game } from './game.ts';
+import trap from './assets/trap.png';
+import type { Game, Trap } from './game.ts';
 import type { Maze } from './maze.ts';
+import type { Predator } from './predators.ts';
 import { seeded, type Random } from './random.ts';
 import type { Walker } from './walker.ts';
 
-// In canvas pixels. Pictures are drawn at exactly twice their size, to keep their pixels even.
+// In canvas pixels. Pictures are drawn at exactly twice their size, or once for small ones, to keep their pixels even.
 const TILE = 84;
 const SCALE = 2;
 const FRAME = 64; // each frame of an animal's sheet, before scaling
-const FRAMES = 8;
+const FRAMES = 8; // two steps, one with each side
+const STEP_FRAMES = FRAMES / 2;
+const TRAP_FRAMES: readonly Trap['state'][] = ['idle', 'armed', 'sprung'];
+const TRAP_DOOR = { x: 10, y: 12 }; // the middle of its opening, from the middle of the picture
+const CROUCH_FRAMES = 6;
+const CAT_LIFT = 11; // its feet are that much lower in its pictures than the others' are
+const BLINK = 0.15; // seconds
 const STEPS = 3.6; // frames for each tile walked
 
 const PATH = '#64766a';
@@ -28,6 +45,13 @@ interface Sheets {
   readonly side: HTMLImageElement
   readonly up?: HTMLImageElement
   readonly down?: HTMLImageElement
+  /**
+   * For front and back views drawn at a slight angle. They're mirrored on every other step, so that it weaves as it
+   * runs. These are the columns down the middle of its body, which stay in place.
+   */
+  readonly weave?: { readonly up: number, readonly down: number }
+  /** How far to raise them, in their own pixels */
+  readonly lift?: number
   /** Its first frame is for standing sideways */
   readonly still?: HTMLImageElement
 }
@@ -52,14 +76,24 @@ export class Renderer {
   readonly loaded: Promise<unknown>;
   private readonly context = context2d(this.canvas);
   private readonly sprites = {
+    catCrouch: load(catCrouch),
+    catCrouchDown: load(catCrouchDown),
+    catCrouchUp: load(catCrouchUp),
+    catDown: load(catDown),
+    catUp: load(catUp),
+    catWalk: load(catWalk),
+    egg: load(egg),
+    fish: load(fish),
     grub: load(grub),
     kiwiDown: load(kiwiDown),
     kiwiStill: load(kiwiStill),
     kiwiUp: load(kiwiUp),
     kiwiWalk: load(kiwiWalk),
+    pavlova: load(pavlova),
     stoatDown: load(stoatDown),
     stoatUp: load(stoatUp),
-    stoatWalk: load(stoatWalk)
+    stoatWalk: load(stoatWalk),
+    trap: load(trap)
   };
   private maze: Maze | undefined;
   private ground: HTMLCanvasElement | undefined; // the maze, drawn once
@@ -81,33 +115,89 @@ export class Renderer {
     for (const { x, y } of game.grubs) {
       this.drawFrame(sprites.grub, 0, 16, x, y);
     }
-    const { kiwi, stoat } = game;
-    this.drawWalker(stoat, { side: sprites.stoatWalk, up: sprites.stoatUp, down: sprites.stoatDown });
-    this.drawWalker(kiwi, { side: sprites.kiwiWalk, up: sprites.kiwiUp, down: sprites.kiwiDown, still: sprites.kiwiStill });
+    for (const { tile, state, bait } of game.traps) {
+      this.drawFrame(sprites.trap, TRAP_FRAMES.indexOf(state), 32, tile.x, tile.y);
+      if (bait !== undefined) {
+        this.drawFrame(sprites[bait], 0, 32, tile.x + TRAP_DOOR.x / TILE, tile.y + TRAP_DOOR.y / TILE, { scale: 1 });
+      }
+    }
+    if (game.food !== undefined) {
+      this.drawFrame(sprites[game.food.kind], 0, 32, game.food.tile.x, game.food.tile.y);
+    }
+    for (const predator of game.predators) {
+      this.drawPredator(predator);
+    }
+    const { kiwi, fright, carrying } = game;
+    if (Math.floor(fright / BLINK) % 2 === 0) {
+      this.drawWalker(kiwi, { side: sprites.kiwiWalk, up: sprites.kiwiUp, down: sprites.kiwiDown, still: sprites.kiwiStill });
+      if (carrying !== undefined) {
+        this.drawFrame(sprites[carrying], 0, 32, kiwi.x, kiwi.y - 0.7, { scale: 1 });
+      }
+    }
+  }
+
+  private drawPredator ({ kind, walker, alert, low }: Predator): void {
+    const { sprites } = this;
+    if (walker === undefined) {
+      return;
+    }
+    if (kind === 'stoat') {
+      this.drawWalker(walker, { side: sprites.stoatWalk, up: sprites.stoatUp, down: sprites.stoatDown, weave: { up: 29, down: 36 } });
+    } else if (walker.direction === undefined && low > 0.5 && walker.heading === 'up') {
+      this.drawFrame(sprites.catCrouchUp, 0, FRAME, walker.x, walker.y, { lift: CAT_LIFT });
+    } else if (walker.direction === undefined && low > 0.5 && walker.heading === 'down') {
+      this.drawFrame(sprites.catCrouchDown, 0, FRAME, walker.x, walker.y, { lift: CAT_LIFT });
+    } else if (walker.direction === undefined && low > 0 && (walker.heading === 'left' || walker.heading === 'right')) {
+      const frame = Math.round(low * (CROUCH_FRAMES - 1));
+      this.drawFrame(sprites.catCrouch, frame, FRAME, walker.x, walker.y, { flip: walker.side === 'left', lift: CAT_LIFT });
+    } else {
+      this.drawWalker(walker, { side: sprites.catWalk, up: sprites.catUp, down: sprites.catDown, lift: CAT_LIFT });
+    }
+    if (alert) {
+      this.drawAlert(walker, kind === 'cat' ? CAT_LIFT : 0);
+    }
   }
 
   private drawWalker ({ x, y, distance, direction, heading, side }: Walker, sheets: Sheets): void {
     const frame = direction === undefined ? 0 : Math.floor(distance * STEPS) % FRAMES;
-    const upright = heading === 'up' || heading === 'down' ? sheets[heading] : undefined;
-    if (upright !== undefined) {
-      this.drawFrame(upright, frame, FRAME, x, y);
+    const upright = heading === 'up' || heading === 'down' ? heading : undefined;
+    const sheet = upright && sheets[upright];
+    if (upright !== undefined && sheet !== undefined) {
+      if (sheets.weave === undefined) {
+        this.drawFrame(sheet, frame, FRAME, x, y, { lift: sheets.lift });
+      } else { // the first step, and then the same one mirrored
+        this.drawFrame(sheet, frame % STEP_FRAMES, FRAME, x, y, { flip: frame >= STEP_FRAMES, axis: sheets.weave[upright], lift: sheets.lift });
+      }
     } else {
-      const sheet = direction === undefined ? sheets.still ?? sheets.side : sheets.side;
-      this.drawFrame(sheet, frame, FRAME, x, y, side === 'left');
+      const sideways = direction === undefined ? sheets.still ?? sheets.side : sheets.side;
+      this.drawFrame(sideways, frame, FRAME, x, y, { flip: side === 'left', lift: sheets.lift });
     }
   }
 
-  /** Around the middle of a tile, or of a place between two */
-  private drawFrame (sheet: HTMLImageElement, frame: number, size: number, x: number, y: number, flip = false): void {
+  /** Shows that a predator has noticed the kiwi */
+  private drawAlert ({ x, y }: Walker, lift: number): void {
+    const { context } = this;
+    const left = Math.round((x + 0.5) * TILE) - 5;
+    const top = Math.round((y - 0.45) * TILE) - lift * SCALE;
+    context.fillStyle = '#000';
+    context.fillRect(left - 4, top - 4, 18, 42);
+    context.fillStyle = '#ffd84a';
+    context.fillRect(left, top, 10, 20);
+    context.fillRect(left, top + 25, 10, 9);
+  }
+
+  /** Around the middle of a tile, or of a place between two. The axis is the column of the picture that goes there. */
+  private drawFrame (sheet: HTMLImageElement, frame: number, size: number, x: number, y: number,
+    { flip = false, axis = size / 2, scale = SCALE, lift = 0 }: { flip?: boolean, axis?: number, scale?: number, lift?: number | undefined } = {}): void {
     if (sheet.naturalWidth === 0) {
       return; // it hasn't loaded
     }
     const { context } = this;
-    const drawn = size * SCALE;
+    const drawn = size * scale;
     context.save();
     context.translate(Math.round((x + 0.5) * TILE), Math.round((y + 0.5) * TILE));
     context.scale(flip ? -1 : 1, 1);
-    context.drawImage(sheet, frame * size, 0, size, size, -drawn / 2, -drawn / 2, drawn, drawn);
+    context.drawImage(sheet, frame * size, 0, size, size, -axis * scale, -drawn / 2 - lift * scale, drawn, drawn);
     context.restore();
   }
 }

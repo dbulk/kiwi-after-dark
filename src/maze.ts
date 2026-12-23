@@ -9,32 +9,30 @@ export const DIRECTIONS: Readonly<Record<Direction, Tile & { readonly opposite: 
   right: { x: 1, y: 0, opposite: 'left' }
 };
 
-/** # is bush, . is a path with a grub on it, and K and S are where the kiwi and the stoat start */
+/** # is bush, . is a path with a grub on it, T is a trap, and K, S and C are where the kiwi, stoat and cat start */
 export const FIRST_NIGHT = `
-###############
-#......#.....S#
-#.##.#.#.#.##.#
-#.##.#...#.##.#
-#....##.##....#
-####.##.##.####
-#.............#
-#.##.##.##.##.#
-#....#...#....#
-#.##.#.#.#.##.#
-#.##...#...##.#
-#.##.#####.##.#
-#......K......#
-#.##.##.##.##.#
-#.##.##.##.##.#
-#.............#
-###############`;
+#####################
+#C.....#.....#.....S#
+#.##.#.#.#.#.#.#.##.#
+#....#.........#....#
+#.##T#.#######.#.##.#
+#.##.............##.#
+#....##.##.##.##....#
+#.##.#.........#.##.#
+#.##.#.#######.#T##.#
+#.........K.........#
+#.##.##.##.##.##.##.#
+#...................#
+#####################`;
 
 export class Maze {
   readonly width: number;
   readonly height: number;
   readonly grubs: readonly Tile[];
+  readonly traps: readonly Tile[];
   readonly kiwi: Tile;
   readonly stoat: Tile;
+  readonly cat: Tile;
   private readonly rows: readonly string[];
 
   constructor (map: string) {
@@ -42,8 +40,10 @@ export class Maze {
     this.width = this.rows[0].length;
     this.height = this.rows.length;
     this.grubs = this.find('.');
+    this.traps = this.find('T');
     [this.kiwi] = this.find('K');
     [this.stoat] = this.find('S');
+    [this.cat] = this.find('C');
   }
 
   isOpen (x: number, y: number): boolean {
@@ -57,6 +57,54 @@ export class Maze {
 
   exits (tile: Tile): Direction[] {
     return (Object.keys(DIRECTIONS) as Direction[]).filter((direction) => this.canGo(tile, direction));
+  }
+
+  /** Which way to set off for the shortest way there, if it's no more than so many tiles */
+  wayTo (from: Tile, to: Tile, limit: number): Direction | undefined {
+    const seen = new Set([from.y * this.width + from.x]);
+    let edge: Array<Tile & { readonly first?: Direction }> = [from];
+    for (let steps = 1; steps <= limit && edge.length > 0; steps++) {
+      const next: typeof edge = [];
+      for (const tile of edge) {
+        for (const way of this.exits(tile)) {
+          const x = tile.x + DIRECTIONS[way].x;
+          const y = tile.y + DIRECTIONS[way].y;
+          const first = tile.first ?? way;
+          if (x === to.x && y === to.y) {
+            return first;
+          }
+          if (!seen.has(y * this.width + x)) {
+            seen.add(y * this.width + x);
+            next.push({ x, y, first });
+          }
+        }
+      }
+      edge = next;
+    }
+    return undefined;
+  }
+
+  /** Which way it is in a straight line, with no bush between and no more than so many tiles off */
+  look (from: Tile, to: Tile, limit: number): Direction | undefined {
+    return (Object.keys(DIRECTIONS) as Direction[]).find((way) => {
+      let { x, y } = from;
+      for (let steps = 1; steps <= limit; steps++) {
+        x += DIRECTIONS[way].x;
+        y += DIRECTIONS[way].y;
+        if (!this.isOpen(x, y)) {
+          return false;
+        }
+        if (x === to.x && y === to.y) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }
+
+  /** Every tile of path */
+  get paths (): Tile[] {
+    return this.rows.flatMap((row, y) => [...row].flatMap((at, x) => at === '#' ? [] : [{ x, y }]));
   }
 
   private find (mark: string): Tile[] {
