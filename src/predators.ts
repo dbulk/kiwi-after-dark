@@ -1,8 +1,8 @@
 import { DIRECTIONS, type Direction, type Maze, type Tile } from './maze.ts';
+import type { Difficulty } from './nights.ts';
 import type { Random } from './random.ts';
 import { Walker } from './walker.ts';
 
-const AWAY_SECONDS = 6; // before another comes for a trapped one
 const CLEAR = 6; // tiles between the kiwi and where it comes in, at least
 const FASTER = 0.1; // for each one trapped before
 const MOST_FASTER = 0.7;
@@ -32,9 +32,11 @@ export abstract class Predator {
   private trapped = 0; // so far
   private away = 0; // seconds until the next one
   private readonly start: Tile;
+  protected readonly difficulty: Difficulty;
 
-  constructor (start: Tile) {
+  constructor (start: Tile, difficulty: Difficulty) {
     this.start = start;
+    this.difficulty = difficulty;
     this.walker = new Walker(start);
   }
 
@@ -55,7 +57,7 @@ export abstract class Predator {
     this.calm();
     this.walker = undefined;
     this.trapped++;
-    this.away = AWAY_SECONDS;
+    this.away = this.difficulty.awaySeconds;
   }
 
   /** Back to where it began, unless it's trapped */
@@ -72,30 +74,30 @@ export abstract class Predator {
   }
 
   protected get faster (): number {
-    return Math.min(MOST_FASTER, this.trapped * FASTER);
+    return Math.min(MOST_FASTER, this.difficulty.faster + this.trapped * FASTER);
   }
 }
+
+const MOST_ON_TRAIL = 4.4; // slower than the kiwi, or it could never be shaken off
 
 /** Follows the kiwi's trail, until it fades */
 export class Stoat extends Predator {
   readonly kind = 'stoat';
 
   protected move (walker: Walker, dt: number, world: World, arrive: () => void): void {
-    walker.walk((this.alert ? 4.1 + this.faster : 3.4) * dt, () => {
+    walker.walk((this.alert ? Math.min(MOST_ON_TRAIL, 4.1 + this.faster) : 3.4) * dt, () => {
       const lure = world.lure(this.kind, walker.tile); // better than any trail
-      const trail = lure === undefined ? follow(world, walker.tile) : undefined;
+      const trail = lure === undefined ? follow(world, walker.tile, this.difficulty.scentSeconds) : undefined;
       this.alert = trail !== undefined;
       return lure ?? trail ?? wander(world, walker);
     }, arrive);
   }
 }
 
-const SCENT_SECONDS = 5; // before a trail is too faint to follow
-
 /** Towards the freshest scent, if any is fresher than here */
-function follow ({ maze, scentAge }: World, tile: Tile): Direction | undefined {
+function follow ({ maze, scentAge }: World, tile: Tile, oldest: number): Direction | undefined {
   let best: Direction | undefined;
-  let freshest = Math.min(SCENT_SECONDS, scentAge(tile));
+  let freshest = Math.min(oldest, scentAge(tile));
   for (const way of maze.exits(tile)) {
     const age = scentAge({ x: tile.x + DIRECTIONS[way].x, y: tile.y + DIRECTIONS[way].y });
     if (age < freshest) {
@@ -106,12 +108,10 @@ function follow ({ maze, scentAge }: World, tile: Tile): Direction | undefined {
   return best;
 }
 
-const SIGHT = 8; // tiles
 const PROWL_TILES = 6; // between places to lie in wait
 const SPRINT_TILES = 11;
 const LURK_SECONDS = 4;
 const CROUCH_SECONDS = 0.7; // the kiwi's warning
-const REST_SECONDS = 2;
 const CROUCHING = 4; // from standing to flat, in a second
 
 /** Lies in wait, and sprints when it sees the kiwi down a path. It only runs straight, and then has to rest. */
@@ -132,7 +132,7 @@ export class Cat extends Predator {
           this.left--;
           return this.way;
         }
-        this.become('rest', REST_SECONDS);
+        this.become('rest', this.difficulty.restSeconds);
         return undefined;
       }, arrive);
     } else {
@@ -175,7 +175,7 @@ export class Cat extends Predator {
   /** Crouches, if it can see the kiwi */
   private spot (walker: Walker, { maze, kiwi }: World): boolean {
     const { x, y } = kiwi();
-    const way = maze.look(walker.tile, { x: Math.round(x), y: Math.round(y) }, SIGHT);
+    const way = maze.look(walker.tile, { x: Math.round(x), y: Math.round(y) }, this.difficulty.sight);
     if (way === undefined) {
       return false;
     }
@@ -228,8 +228,8 @@ export class Ferret extends Predator {
 
 const PREDATORS = { stoat: Stoat, cat: Cat, possum: Possum, ferret: Ferret };
 
-export function createPredator (kind: PredatorKind, start: Tile): Predator {
-  return new PREDATORS[kind](start);
+export function createPredator (kind: PredatorKind, start: Tile, difficulty: Difficulty): Predator {
+  return new PREDATORS[kind](start, difficulty);
 }
 
 /** Any way but back, unless there's no other */

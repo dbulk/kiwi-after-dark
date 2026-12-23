@@ -9,22 +9,6 @@ export const DIRECTIONS: Readonly<Record<Direction, Tile & { readonly opposite: 
   right: { x: 1, y: 0, opposite: 'left' }
 };
 
-/** # is bush, . is a path with a grub on it, T is a trap, K is where the kiwi starts, and 1 and 2 are where the predators do */
-export const FIRST_NIGHT = `
-#####################
-#2.....#.....#.....1#
-#.##.#.#.#.#.#.#.##.#
-#....#.........#....#
-#.##T#.#######.#.##.#
-#.##.............##.#
-#....##.##.##.##....#
-#.##.#.........#.##.#
-#.##.#.#######.#T##.#
-#.........K.........#
-#.##.##.##.##.##.##.#
-#...................#
-#####################`;
-
 export class Maze {
   readonly width: number;
   readonly height: number;
@@ -42,7 +26,7 @@ export class Maze {
     this.grubs = this.find('.');
     this.traps = this.find('T');
     [this.kiwi] = this.find('K');
-    this.starts = ['1', '2'].flatMap((mark) => this.find(mark));
+    this.starts = ['1', '2', '3', '4'].flatMap((mark) => this.find(mark));
   }
 
   isOpen (x: number, y: number): boolean {

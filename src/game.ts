@@ -1,4 +1,5 @@
-import { DIRECTIONS, FIRST_NIGHT, Maze, type Direction, type Tile } from './maze.ts';
+import { DIRECTIONS, Maze, type Direction, type Tile } from './maze.ts';
+import type { Night } from './nights.ts';
 import { createPredator, type Predator, type PredatorKind, type World } from './predators.ts';
 import type { Random } from './random.ts';
 import { Walker } from './walker.ts';
@@ -22,7 +23,6 @@ const LIVES = 3;
 const KIWI_SPEED = 4.5; // tiles a second
 const REACH = 0.6; // tiles between the kiwi and the predator that catches it
 const FRIGHT_SECONDS = 1.5; // when nothing moves, after the kiwi is caught
-const TRAP_SECONDS = 10; // before a sprung trap can be baited again
 
 export type GameEvent = 'grub' | 'armed' | 'trapped' | 'caught' | 'over' | 'won' | 'picked' | 'eaten' | 'spotted';
 
@@ -40,13 +40,13 @@ export interface Trap {
 }
 
 /**
- * The rules: eat every grub in the maze, and keep away from the predators. The kiwi can carry one piece of food, to eat
+ * The rules, for one night: eat every grub in the maze, and keep away from the predators. The kiwi can carry one piece of food, to eat
  * for points or to put in a trap. That draws the predators that like it, and catches the first of them. Others walk through.
  */
 export class Game {
-  readonly maze = new Maze(FIRST_NIGHT);
-  readonly traps: readonly Trap[] = this.maze.traps.map((tile) => ({ tile, state: 'idle', wait: 0 }));
-  kiwi = new Walker(this.maze.kiwi);
+  readonly maze: Maze;
+  readonly traps: readonly Trap[];
+  kiwi: Walker;
   readonly predators: readonly Predator[];
   /** Lying about for the kiwi to find */
   food: Food | undefined;
@@ -55,19 +55,27 @@ export class Game {
   caughtBy: PredatorKind | undefined;
   /** Seconds left of the fright of being caught */
   fright = 0;
-  lives = LIVES;
-  score = 0;
+  lives: number;
+  score: number;
   private foodWait = FIRST_FOOD;
   private time = 0;
   private readonly scent = new Map<number, number>(); // when the kiwi was last on each tile
   private readonly random: Random;
   private readonly world: World;
-  private readonly left = new Map(this.maze.grubs.map((tile) => [this.key(tile), tile]));
+  private readonly left: Map<number, Tile>;
+  private readonly night: Night;
   private wanted: Direction | undefined; // kept until there's a corner for it
 
-  /** With one predator for each place they start in the maze */
-  constructor (random: Random, predators: readonly PredatorKind[]) {
-    this.predators = this.maze.starts.map((start, i) => createPredator(predators[i], start));
+  /** The score and lives carry over from the night before */
+  constructor (random: Random, night: Night, { score, lives }: { readonly score: number, readonly lives: number } = { score: 0, lives: LIVES }) {
+    this.night = night;
+    this.score = score;
+    this.lives = lives;
+    this.maze = new Maze(night.map);
+    this.traps = this.maze.traps.map((tile) => ({ tile, state: 'idle', wait: 0 }));
+    this.kiwi = new Walker(this.maze.kiwi);
+    this.predators = night.predators.map((kind, i) => createPredator(kind, this.maze.starts[i], night));
+    this.left = new Map(this.maze.grubs.map((tile) => [this.key(tile), tile]));
     this.random = random;
     this.world = {
       maze: this.maze,
@@ -168,7 +176,7 @@ export class Game {
     if (trap?.bait !== undefined && FOODS[trap.bait].likedBy.includes(predator.kind)) {
       trap.state = 'sprung';
       trap.bait = undefined;
-      trap.wait = TRAP_SECONDS;
+      trap.wait = this.night.trapSeconds;
       predator.trap();
       this.score += TRAP_POINTS;
       events.push('trapped');

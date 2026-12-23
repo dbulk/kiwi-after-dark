@@ -3,15 +3,19 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { FOODS, GRUB_POINTS, Game, TRAP_POINTS } from '../src/game.ts';
 import { DIRECTIONS, type Direction, type Tile } from '../src/maze.ts';
-import { Cat, type Predator } from '../src/predators.ts';
+import { MAPS, night } from '../src/nights.ts';
+import { Cat, type Predator, type PredatorKind } from '../src/predators.ts';
 import { seeded } from '../src/random.ts';
 import { Walker } from '../src/walker.ts';
 
 const DT = 1 / 240;
 
+/** In the first maze, with any predators */
+const first = (predators: PredatorKind[]): ReturnType<typeof night> => ({ ...night(1), predators });
+
 /** Without the cat, unless a test is about it */
 function begin (seed = 1): Game {
-  const game = new Game(seeded(seed), ['stoat', 'cat']);
+  const game = new Game(seeded(seed), first(['stoat', 'cat']));
   remove(game.predators[1]);
   return game;
 }
@@ -227,7 +231,7 @@ test('food turns up away from the kiwi, which can carry one and eat it', () => {
 
 test('bait draws only the predators that like it, and pavlova draws them from further away', () => {
   const lured = (food: keyof typeof FOODS, index: number, from: Tile): boolean => {
-    const game = new Game(seeded(1), ['stoat', 'cat']);
+    const game = new Game(seeded(1), first(['stoat', 'cat']));
     game.predators.forEach((predator, i) => {
       if (i === index) {
         predator.walker = new Walker(from);
@@ -269,7 +273,7 @@ test('the stoat goes to bait it can smell, and is caught', () => {
 
 /** With only the cat, on the bottom path */
 function withCat (x: number): { game: Game, cat: Cat } {
-  const game = new Game(seeded(1), ['stoat', 'cat']);
+  const game = new Game(seeded(1), first(['stoat', 'cat']));
   const [stoat, cat] = game.predators;
   assert.ok(cat instanceof Cat);
   remove(stoat);
@@ -312,7 +316,7 @@ test('the cat sees no further than eight tiles, or through bush', () => {
 });
 
 test('the possum and the ferret keep to the paths, and only the ferret gets all over the maze', () => {
-  const game = new Game(seeded(1), ['possum', 'ferret']);
+  const game = new Game(seeded(1), first(['possum', 'ferret']));
   const seen = game.predators.map(() => new Set<string>());
   for (let i = 0; i < 240 * 60; i++) {
     game.lives = 99;
@@ -328,7 +332,7 @@ test('the possum and the ferret keep to the paths, and only the ferret gets all 
 
 test('the possum is caught with kiwifruit and the ferret with a pie, and only their food turns up', () => {
   for (const [index, food] of (['kiwifruit', 'pie'] as const).entries()) {
-    const game = new Game(seeded(1), ['possum', 'ferret']);
+    const game = new Game(seeded(1), first(['possum', 'ferret']));
     remove(game.predators[1 - index]);
     const { x, y } = bait(game, food);
     game.turn('down');
@@ -338,7 +342,7 @@ test('the possum is caught with kiwifruit and the ferret with a pie, and only th
     assert.equal(game.predators[index].walker, undefined);
   }
   const kinds = new Set(Array.from({ length: 40 }, (_, seed) => {
-    const game = new Game(seeded(seed), ['possum', 'ferret']);
+    const game = new Game(seeded(seed), first(['possum', 'ferret']));
     game.predators.forEach(remove);
     run(game, 3.1);
     return game.food?.kind;
@@ -346,12 +350,35 @@ test('the possum is caught with kiwifruit and the ferret with a pie, and only th
   assert.deepEqual([...kinds].sort(), ['kiwifruit', 'pavlova', 'pie']);
 });
 
-test('eating every grub wins, within the limits for public scores', () => {
-  const game = new Game(seeded(1), ['stoat', 'cat']);
-  game.lives = 99; // it pays no attention to the predators
-  playOut(game);
-  assert.ok(game.won);
-  assert.deepEqual(game.step(1), []);
+test('every maze can be finished, and a night is worth far less than the public limit', () => {
   const { boards: { main } } = JSON.parse(readFileSync(new URL('../src/public/scores.json', import.meta.url), 'utf8')) as { boards: { main: { most: number } } };
-  assert.ok(game.score >= game.maze.grubs.length * GRUB_POINTS && game.score < main.most);
+  for (const number of MAPS.keys()) {
+    const game = new Game(seeded(1), night(number + 1), { score: 0, lives: 9999 });
+    if (number > 0) {
+      game.predators.forEach(remove); // it pays them no attention, and can get stuck once it's been caught
+    }
+    playOut(game);
+    assert.ok(game.won, `night ${number + 1}`);
+    assert.deepEqual(game.step(1), []);
+    assert.ok(game.score >= game.maze.grubs.length * GRUB_POINTS && game.score < main.most / 10);
+  }
+});
+
+test('the score and lives carry over to the next night', () => {
+  const game = new Game(seeded(1), night(2), { score: 1230, lives: 1 });
+  assert.deepEqual([game.score, game.lives], [1230, 1]);
+});
+
+test('a stoat on the trail is slower than the kiwi, however late the night and however often it was trapped', () => {
+  const game = new Game(seeded(1), { ...night(99), map: MAPS[0], predators: ['stoat'] });
+  const [stoat] = game.predators;
+  for (let i = 0; i < 9; i++) {
+    stoat.trap();
+  }
+  game.turn('left');
+  run(game, 1);
+  placeStoat(game, 9, 9);
+  run(game, 0.5);
+  assert.equal(stoat.alert, true);
+  assert.ok((stoat.walker?.distance ?? 9) < 0.5 * 4.5);
 });

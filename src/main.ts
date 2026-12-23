@@ -2,13 +2,10 @@ import { el } from './dom.ts';
 import { Game, type GameEvent } from './game.ts';
 import { Swipes, keyDirection } from './input.ts';
 import { Loop } from './loop.ts';
-import type { PredatorKind } from './predators.ts';
+import { night } from './nights.ts';
 import { seeded } from './random.ts';
 import { Renderer } from './renderer.ts';
 import { Shell, type Content } from './shell.ts';
-
-/** In the first maze. For now it's these two, to try them out. */
-const PREDATORS: readonly PredatorKind[] = ['ferret', 'possum'];
 
 const HELP = `Eat every grub, and don't get caught.
 
@@ -17,7 +14,8 @@ Arrow keys, WASD or swipe`;
 const onButton = (event: Event): boolean => event.composedPath()[0] instanceof HTMLButtonElement;
 
 class GameElement extends Shell {
-  private game = new Game(seeded(Date.now()), PREDATORS);
+  private night = 1;
+  private game = new Game(seeded(Date.now()), night(1));
   private readonly renderer = new Renderer();
   private readonly status = el('p', { className: 'status' });
   private readonly swipes = new Swipes();
@@ -50,7 +48,8 @@ class GameElement extends Shell {
   }
 
   protected newGame (): void {
-    this.game = new Game(seeded(Date.now()), PREDATORS);
+    this.night = 1;
+    this.game = new Game(seeded(Date.now()), night(1));
   }
 
   protected setPlaying (playing: boolean): void {
@@ -93,8 +92,14 @@ class GameElement extends Shell {
   private step (dt: number): void {
     const { game } = this;
     this.hear(game.step(dt));
-    if (game.over) {
-      this.finish(game.score, game.won ? 'Every grub eaten' : `The ${game.caughtBy} got you`);
+    if (game.won) {
+      const already = night(this.night).predators;
+      this.night++;
+      this.game = new Game(seeded(Date.now()), night(this.night), game);
+      const arrival = this.game.predators.find(({ kind }) => !already.includes(kind));
+      this.interrupt(`Night ${this.night}`, arrival === undefined ? [] : [`Watch out for the ${arrival.kind}.`], 'Go');
+    } else if (game.over) {
+      this.finish(game.score, `The ${game.caughtBy} got you`, `You made it to night ${this.night}. `);
     }
   }
 
@@ -102,10 +107,10 @@ class GameElement extends Shell {
     const { game, renderer: { canvas } } = this;
     this.renderer.draw(game);
     const carrying = game.carrying === undefined ? '' : `. Carrying ${game.carrying}: put it in a trap, or E to eat it`;
-    const status = `Score ${this.formatScore(game.score)}, lives ${game.lives}${carrying}`;
+    const status = `Night ${this.night}, score ${this.formatScore(game.score)}, lives ${game.lives}${carrying}`;
     if (this.status.textContent !== status) {
       this.status.textContent = status;
-      canvas.ariaLabel = `A kiwi in a maze of bush, with a ${PREDATORS.join(' and a ')} about. Lives: ${game.lives}, grubs left: ${game.grubs.length}`;
+      canvas.ariaLabel = `A kiwi in a maze of bush, with these about: ${game.predators.map(({ kind }) => kind).join(', ')}. Lives: ${game.lives}, grubs left: ${game.grubs.length}`;
     }
   }
 }

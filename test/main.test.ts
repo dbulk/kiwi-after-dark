@@ -40,7 +40,7 @@ test('the arrows move the kiwi, and everything stops while it is paused', () => 
   assert.notEqual(kiwi.x, before[0]);
 });
 
-test('the last grub ends the game, and the next one starts afresh', () => {
+test('the last grub leads to the next night, and being caught for the last time ends the game', () => {
   const element = play();
   const { game } = element;
   const left = (game as unknown as { left: Map<number, unknown> }).left;
@@ -49,10 +49,20 @@ test('the last grub ends the game, and the next one starts afresh', () => {
   }
   press('ArrowLeft');
   wait(1);
-  assert.equal(element.state, 'over');
-  assert.equal(look(element).title, 'Every grub eaten');
-  look(element).click('Play Again');
+  assert.equal(element.state, 'paused');
+  assert.equal(look(element).title, 'Night 2');
+  assert.match(look(element).text, /Watch out for the cat/);
+  look(element).click('Go');
   assert.equal(element.state, 'playing');
   assert.notEqual(element.game, game);
+  assert.equal(element.game.score, game.score);
+
+  element.game.lives = 1;
+  element.game.predators[0].walker = element.game.kiwi;
+  wait(1);
+  assert.equal(element.state, 'over');
+  assert.match(look(element).text, /You made it to night 2/);
+  look(element).click('Play Again');
   assert.equal(element.game.score, 0);
+  assert.equal(element.game.predators.length, 2);
 });

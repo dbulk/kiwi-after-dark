@@ -15,7 +15,8 @@ What the game is meant to be, and how to get there. **Decided** is settled. **Pr
 
 **The kiwi is always prey.** Nothing turns the chase around. You get rid of a predator by leading it somewhere.
 
-- **Goal:** eat all the grubs in the maze to finish the night. The next has a new maze or harder predators.
+- **Goal:** eat all the grubs in the maze to finish the night. The score and lives carry over to the next.
+- **Nights:** the first has the stoat and the possum, the cat comes on the second and the ferret on the third. From then on it's the same four, harder each night up to the thirteenth: faster, back sooner, with a longer trail for the stoat, a shorter rest and longer sight for the cat, and traps that take longer to reset. There are no copies, as each is a character with its own food. The stoat on a trail always stays a little slower than the kiwi. Ten mazes, made by hand, start again after the last. `nights.ts` has all of it.
 - **Moving:** along the paths, a tile at a time underneath, drawn smoothly. A turn pressed a little early is kept until the next corner.
 - **Traps:** boxes at fixed spots. Running through one while carrying food baits it. It draws and catches only the predators that like that food, and the others walk through. A sprung trap needs time before it can be baited again.
 - **Coming back:** a caught predator is replaced after a while by another from the edge of the maze, a little faster.
@@ -44,7 +45,7 @@ The stoat and ferret are the two most easily confused, so they differ in size, b
 ## Size
 
 - Desktop first: judge the maze, art and controls in a desktop window, with a keyboard. Phones need work of their own later, perhaps with their own mazes. Swipes work in the meantime.
-- The first maze is 21 tiles wide and 13 high, to fill a desktop window, with long straight paths for the cat to sprint down.
+- Every maze is 21 tiles wide and 13 high, to fill a desktop window.
 - Characters are drawn about one and a half tiles across, over the edges of the path.
 - The score and lives need a strip beside or above the maze.
 
@@ -99,5 +100,4 @@ Rocket Rubble has a fixed-step loop, canvas sizing, sprite loading and touch but
 
 - Is trapping needed to finish a night, or only a help?
 - Food keeps coming, so a player could leave the last grub and collect points for ever. Should it run out?
-- Hand-made mazes, generated ones, or both?
 - Is part of the maze ever dark, or is the whole of it always in view?
