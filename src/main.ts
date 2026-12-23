@@ -1,6 +1,8 @@
+import { makeNight } from './backdrop.ts';
 import { el } from './dom.ts';
 import { Game, type GameEvent } from './game.ts';
 import { Swipes, keyDirection } from './input.ts';
+import { LOGO } from './logo.ts';
 import { Loop } from './loop.ts';
 import { night } from './nights.ts';
 import { seeded } from './random.ts';
@@ -11,12 +13,19 @@ const HELP = `Eat every grub, and don't get caught.
 
 Arrow keys, WASD or swipe`;
 
+const CREDITS = `Made by Dave Bulkin
+Code under the MIT license
+Art includes AI-generated images, edited for the game
+Logo lettering from Chango by Fontstage`;
+
 const onButton = (event: Event): boolean => event.composedPath()[0] instanceof HTMLButtonElement;
 
 class GameElement extends Shell {
   private night = 1;
   private game = new Game(seeded(Date.now()), night(1));
   private readonly renderer = new Renderer();
+  protected readonly logo = LOGO;
+  protected readonly backdrop = makeNight(this.renderer.sprites);
   private readonly status = el('p', { className: 'status' });
   private readonly swipes = new Swipes();
   private readonly loop = new Loop((dt) => { this.step(dt); }, () => { this.draw(); });
@@ -44,7 +53,7 @@ class GameElement extends Shell {
     this.page.append(this.status, canvas);
     this.page.style.setProperty('--shape', String(this.game.maze.width / this.game.maze.height));
     this.draw();
-    void this.renderer.loaded.then(() => { this.draw(); });
+    void this.renderer.loaded.then(() => { this.draw(); this.backdrop.draw(); });
   }
 
   protected newGame (): void {
@@ -61,12 +70,17 @@ class GameElement extends Shell {
     }
   }
 
-  protected titleContent (): Content {
+  protected helpContent (): Content {
     return [HELP];
   }
 
+  protected creditsContent (): Content {
+    const link = el('a', { href: 'https://www.doc.govt.nz/nature/pests-and-threats/predator-free-2050/', target: '_blank', rel: 'noopener' }, 'Predator Free 2050');
+    return [CREDITS, el('p', {}, 'Real kiwi need help too: see ', link)];
+  }
+
   protected pauseContent (): Content {
-    return this.titleContent();
+    return this.helpContent();
   }
 
   protected formatScore (score: number): string {

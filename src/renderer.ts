@@ -75,12 +75,14 @@ function context2d (canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return context;
 }
 
+export type Sprites = Renderer['sprites'];
+
 export class Renderer {
   readonly canvas = document.createElement('canvas');
   /** Once every picture has loaded, or failed to. Until then they're left out. */
   readonly loaded: Promise<unknown>;
   private readonly context = context2d(this.canvas);
-  private readonly sprites = {
+  readonly sprites = {
     burrow: load(burrow),
     catCrouch: load(catCrouch),
     catCrouchDown: load(catCrouchDown),
