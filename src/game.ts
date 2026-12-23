@@ -74,7 +74,7 @@ export class Game {
     this.maze = new Maze(night.map);
     this.traps = this.maze.traps.map((tile) => ({ tile, state: 'idle', wait: 0 }));
     this.kiwi = new Walker(this.maze.kiwi);
-    this.predators = night.predators.map((kind, i) => createPredator(kind, this.maze.starts[i], night));
+    this.predators = night.predators.map((kind, i) => createPredator(kind, this.startFor(i), night));
     this.left = new Map(this.maze.grubs.map((tile) => [this.key(tile), tile]));
     this.random = random;
     this.world = {
@@ -149,6 +149,12 @@ export class Game {
       }
     }
     return events;
+  }
+
+  /** A second one of a kind starts where another kind does, as far round the list from its twin as it can be */
+  private startFor (index: number): Tile {
+    const { starts } = this.maze;
+    return starts[index < starts.length ? index : (index + starts.length / 2) % starts.length];
   }
 
   private arrive (events: GameEvent[]): void {

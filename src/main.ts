@@ -96,8 +96,9 @@ class GameElement extends Shell {
       const already = night(this.night).predators;
       this.night++;
       this.game = new Game(seeded(Date.now()), night(this.night), game);
-      const arrival = this.game.predators.find(({ kind }) => !already.includes(kind));
-      this.interrupt(`Night ${this.night}`, arrival === undefined ? [] : [`Watch out for the ${arrival.kind}.`], 'Go');
+      const { predators } = night(this.night);
+      const arrival = predators.length > already.length ? predators[predators.length - 1] : undefined;
+      this.interrupt(`Night ${this.night}`, arrival === undefined ? [] : [`Watch out for ${already.includes(arrival) ? 'another' : 'the'} ${arrival}.`], 'Go');
     } else if (game.over) {
       this.finish(game.score, `The ${game.caughtBy} got you`, `You made it to night ${this.night}. `);
     }

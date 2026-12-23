@@ -382,3 +382,23 @@ test('a stoat on the trail is slower than the kiwi, however late the night and h
   assert.equal(stoat.alert, true);
   assert.ok((stoat.walker?.distance ?? 9) < 0.5 * 4.5);
 });
+
+test('the second of each predator starts in another corner from the first, and a trap catches only one', () => {
+  const game = new Game(seeded(1), night(14));
+  const { predators } = game;
+  assert.equal(predators.length, 8);
+  for (let i = 0; i < 4; i++) {
+    assert.equal(predators[i].kind, predators[i + 4].kind);
+    assert.notDeepEqual(predators[i].walker?.tile, predators[i + 4].walker?.tile);
+  }
+  const [trap] = game.traps;
+  predators.filter(({ kind }) => kind !== 'stoat').forEach(remove);
+  trap.state = 'armed';
+  trap.bait = 'egg';
+  const stoats = predators.filter(({ kind }) => kind === 'stoat');
+  const { x, y } = trap.tile;
+  stoats.forEach((stoat) => { stoat.walker = new Walker({ x, y: y - 1 }); });
+  game.kiwi = new Walker({ x: 1, y: 11 });
+  run(game, 0.4);
+  assert.equal(stoats.filter(({ walker }) => walker === undefined).length, 1);
+});

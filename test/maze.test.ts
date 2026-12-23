@@ -47,8 +47,9 @@ test('every maze is different, with a kiwi, traps, and a place for each predator
   }
 });
 
-test('two predators come on the first night, then three, then four, which get harder and then stay as they are', () => {
-  assert.deepEqual([1, 2, 3, 4, 50].map((number) => night(number).predators.length), [2, 3, 4, 4, 4]);
+test('two predators come on the first night, then up to four, then a second of each from the eleventh, and they get harder', () => {
+  assert.deepEqual([1, 2, 3, 4, 10, 11, 12, 13, 14, 50].map((number) => night(number).predators.length), [2, 3, 4, 4, 4, 5, 6, 7, 8, 8]);
+  assert.deepEqual(night(14).predators.slice(4), night(14).predators.slice(0, 4));
   assert.equal(night(3).faster, 0);
   assert.ok(night(4).faster > 0 && night(5).awaySeconds < night(4).awaySeconds);
   assert.deepEqual({ ...night(23) }, { ...night(33) });
