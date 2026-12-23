@@ -5,13 +5,21 @@ import catDown from './assets/cat-down.png';
 import catUp from './assets/cat-up.png';
 import catWalk from './assets/cat-walk.png';
 import egg from './assets/egg.png';
+import ferretDown from './assets/ferret-down.png';
+import ferretUp from './assets/ferret-up.png';
+import ferretWalk from './assets/ferret-walk.png';
 import fish from './assets/fish.png';
 import grub from './assets/grub.png';
 import kiwiDown from './assets/kiwi-down.png';
 import kiwiStill from './assets/kiwi-peck.png';
 import kiwiUp from './assets/kiwi-up.png';
 import kiwiWalk from './assets/kiwi-walk.png';
+import kiwifruit from './assets/kiwifruit.png';
 import pavlova from './assets/pavlova.png';
+import pie from './assets/pie.png';
+import possumDown from './assets/possum-down.png';
+import possumUp from './assets/possum-up.png';
+import possumWalk from './assets/possum-walk.png';
 import stoatDown from './assets/stoat-down.png';
 import stoatUp from './assets/stoat-up.png';
 import stoatWalk from './assets/stoat-walk.png';
@@ -83,13 +91,21 @@ export class Renderer {
     catUp: load(catUp),
     catWalk: load(catWalk),
     egg: load(egg),
+    ferretDown: load(ferretDown),
+    ferretUp: load(ferretUp),
+    ferretWalk: load(ferretWalk),
     fish: load(fish),
     grub: load(grub),
     kiwiDown: load(kiwiDown),
     kiwiStill: load(kiwiStill),
     kiwiUp: load(kiwiUp),
     kiwiWalk: load(kiwiWalk),
+    kiwifruit: load(kiwifruit),
     pavlova: load(pavlova),
+    pie: load(pie),
+    possumDown: load(possumDown),
+    possumUp: load(possumUp),
+    possumWalk: load(possumWalk),
     stoatDown: load(stoatDown),
     stoatUp: load(stoatUp),
     stoatWalk: load(stoatWalk),
@@ -143,6 +159,10 @@ export class Renderer {
     }
     if (kind === 'stoat') {
       this.drawWalker(walker, { side: sprites.stoatWalk, up: sprites.stoatUp, down: sprites.stoatDown, weave: { up: 29, down: 36 } });
+    } else if (kind === 'possum') {
+      this.drawWalker(walker, { side: sprites.possumWalk, up: sprites.possumUp, down: sprites.possumDown });
+    } else if (kind === 'ferret') {
+      this.drawWalker(walker, { side: sprites.ferretWalk, up: sprites.ferretUp, down: sprites.ferretDown });
     } else if (walker.direction === undefined && low > 0.5 && walker.heading === 'up') {
       this.drawFrame(sprites.catCrouchUp, 0, FRAME, walker.x, walker.y, { lift: CAT_LIFT });
     } else if (walker.direction === undefined && low > 0.5 && walker.heading === 'down') {

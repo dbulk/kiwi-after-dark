@@ -2,5 +2,5 @@
 
 ## Unreleased
 
-- The first maze: eat every grub, with a stoat on your trail and a cat lying in wait
-- Eggs, fish and pavlova to find: eat them for points, or bait a trap to catch whoever likes them
+- The first maze: eat every grub, with a ferret on patrol and a possum wandering about
+- Kiwifruit, meat pies and pavlova to find: eat them for points, or bait a trap to catch whoever likes them

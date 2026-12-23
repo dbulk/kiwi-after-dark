@@ -1,16 +1,19 @@
 import { DIRECTIONS, FIRST_NIGHT, Maze, type Direction, type Tile } from './maze.ts';
-import { Cat, Stoat, type Predator, type PredatorKind, type World } from './predators.ts';
+import { createPredator, type Predator, type PredatorKind, type World } from './predators.ts';
 import type { Random } from './random.ts';
 import { Walker } from './walker.ts';
 
 export const GRUB_POINTS = 10;
 export const TRAP_POINTS = 200;
 /** Reach is how many tiles of path away the predators that like it can smell it in a trap */
-export const FOODS: Readonly<Record<'egg' | 'fish' | 'pavlova', { points: number, reach: number, likedBy: readonly PredatorKind[] }>> = {
+export const FOODS: Readonly<Record<'egg' | 'fish' | 'kiwifruit' | 'pie' | 'pavlova', { points: number, reach: number, likedBy: readonly PredatorKind[] }>> = {
   egg: { points: 100, reach: 12, likedBy: ['stoat'] },
   fish: { points: 100, reach: 12, likedBy: ['cat'] },
-  pavlova: { points: 500, reach: 30, likedBy: ['stoat', 'cat'] }
+  kiwifruit: { points: 100, reach: 12, likedBy: ['possum'] },
+  pie: { points: 100, reach: 12, likedBy: ['ferret'] },
+  pavlova: { points: 500, reach: 30, likedBy: ['stoat', 'cat', 'possum', 'ferret'] }
 };
+const USUAL_FOOD: Readonly<Record<PredatorKind, FoodKind>> = { stoat: 'egg', cat: 'fish', possum: 'kiwifruit', ferret: 'pie' };
 const PAVLOVA_CHANCE = 0.15;
 const FIRST_FOOD = 3; // seconds
 const NEXT_FOOD = 6; // after the last was used
@@ -44,7 +47,7 @@ export class Game {
   readonly maze = new Maze(FIRST_NIGHT);
   readonly traps: readonly Trap[] = this.maze.traps.map((tile) => ({ tile, state: 'idle', wait: 0 }));
   kiwi = new Walker(this.maze.kiwi);
-  readonly predators: readonly Predator[] = [new Stoat(this.maze.stoat), new Cat(this.maze.cat)];
+  readonly predators: readonly Predator[];
   /** Lying about for the kiwi to find */
   food: Food | undefined;
   carrying: FoodKind | undefined;
@@ -62,7 +65,9 @@ export class Game {
   private readonly left = new Map(this.maze.grubs.map((tile) => [this.key(tile), tile]));
   private wanted: Direction | undefined; // kept until there's a corner for it
 
-  constructor (random: Random) {
+  /** With one predator for each place they start in the maze */
+  constructor (random: Random, predators: readonly PredatorKind[]) {
+    this.predators = this.maze.starts.map((start, i) => createPredator(predators[i], start));
     this.random = random;
     this.world = {
       maze: this.maze,
@@ -194,7 +199,7 @@ export class Game {
       const spots = this.maze.paths.filter((tile) => this.trapAt(tile) === undefined &&
         Math.abs(tile.x - kiwi.x) + Math.abs(tile.y - kiwi.y) >= FOOD_DISTANCE);
       const tile = spots[Math.floor(this.random() * spots.length)];
-      const usual = this.random() < 0.5 ? 'egg' : 'fish';
+      const usual = USUAL_FOOD[this.predators[Math.floor(this.random() * this.predators.length)].kind];
       this.food = { tile, kind: this.random() < PAVLOVA_CHANCE ? 'pavlova' : usual };
     }
   }

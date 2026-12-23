@@ -11,7 +11,7 @@ const DT = 1 / 240;
 
 /** Without the cat, unless a test is about it */
 function begin (seed = 1): Game {
-  const game = new Game(seeded(seed));
+  const game = new Game(seeded(seed), ['stoat', 'cat']);
   remove(game.predators[1]);
   return game;
 }
@@ -111,7 +111,7 @@ test('the stoat keeps to the paths, and a seed always gives the same walk', () =
     game.lives = 99;
     return Array.from({ length: 60 }, () => {
       run(game, 0.25);
-      const { x, y } = game.predators[0].walker?.tile ?? game.maze.stoat;
+      const { x, y } = game.predators[0].walker?.tile ?? game.maze.starts[0];
       assert.ok(game.maze.isOpen(x, y));
       return `${x},${y}`;
     });
@@ -160,7 +160,7 @@ test('being caught costs a life and starts both again, and the third ends it', (
     assert.deepEqual(game.step(DT), [event]);
     if (event === 'caught') {
       assert.deepEqual(game.kiwi.tile, game.maze.kiwi);
-      assert.deepEqual(game.predators[0].walker?.tile, game.maze.stoat);
+      assert.deepEqual(game.predators[0].walker?.tile, game.maze.starts[0]);
       run(game, 1.6); // the fright
     }
   }
@@ -227,7 +227,7 @@ test('food turns up away from the kiwi, which can carry one and eat it', () => {
 
 test('bait draws only the predators that like it, and pavlova draws them from further away', () => {
   const lured = (food: keyof typeof FOODS, index: number, from: Tile): boolean => {
-    const game = new Game(seeded(1));
+    const game = new Game(seeded(1), ['stoat', 'cat']);
     game.predators.forEach((predator, i) => {
       if (i === index) {
         predator.walker = new Walker(from);
@@ -269,7 +269,7 @@ test('the stoat goes to bait it can smell, and is caught', () => {
 
 /** With only the cat, on the bottom path */
 function withCat (x: number): { game: Game, cat: Cat } {
-  const game = new Game(seeded(1));
+  const game = new Game(seeded(1), ['stoat', 'cat']);
   const [stoat, cat] = game.predators;
   assert.ok(cat instanceof Cat);
   remove(stoat);
@@ -311,8 +311,43 @@ test('the cat sees no further than eight tiles, or through bush', () => {
   assert.equal(game.maze.look({ x: 1, y: 11 }, { x: 9, y: 11 }, 8), 'right');
 });
 
+test('the possum and the ferret keep to the paths, and only the ferret gets all over the maze', () => {
+  const game = new Game(seeded(1), ['possum', 'ferret']);
+  const seen = game.predators.map(() => new Set<string>());
+  for (let i = 0; i < 240 * 60; i++) {
+    game.lives = 99;
+    game.step(DT);
+    game.predators.forEach(({ walker }, j) => {
+      assert.ok(walker !== undefined && game.maze.isOpen(walker.tile.x, walker.tile.y));
+      seen[j].add(`${walker.tile.x},${walker.tile.y}`);
+    });
+  }
+  assert.ok(seen[0].size > 15);
+  assert.ok(seen[1].size > seen[0].size);
+});
+
+test('the possum is caught with kiwifruit and the ferret with a pie, and only their food turns up', () => {
+  for (const [index, food] of (['kiwifruit', 'pie'] as const).entries()) {
+    const game = new Game(seeded(1), ['possum', 'ferret']);
+    remove(game.predators[1 - index]);
+    const { x, y } = bait(game, food);
+    game.turn('down');
+    game.predators[index].walker = new Walker({ x: 1, y: y - 1 });
+    run(game, 3);
+    assert.equal(game.traps.find(({ tile }) => tile.x === x && tile.y === y)?.state, 'sprung');
+    assert.equal(game.predators[index].walker, undefined);
+  }
+  const kinds = new Set(Array.from({ length: 40 }, (_, seed) => {
+    const game = new Game(seeded(seed), ['possum', 'ferret']);
+    game.predators.forEach(remove);
+    run(game, 3.1);
+    return game.food?.kind;
+  }));
+  assert.deepEqual([...kinds].sort(), ['kiwifruit', 'pavlova', 'pie']);
+});
+
 test('eating every grub wins, within the limits for public scores', () => {
-  const game = new Game(seeded(1));
+  const game = new Game(seeded(1), ['stoat', 'cat']);
   game.lives = 99; // it pays no attention to the predators
   playOut(game);
   assert.ok(game.won);
