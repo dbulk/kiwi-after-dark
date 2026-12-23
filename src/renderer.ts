@@ -25,10 +25,11 @@ import stoatDown from './assets/stoat-down.png';
 import stoatUp from './assets/stoat-up.png';
 import stoatWalk from './assets/stoat-walk.png';
 import trap from './assets/trap.png';
+import { drawBush } from './bush.ts';
 import type { Game, Trap } from './game.ts';
 import type { Maze } from './maze.ts';
+import { MAPS } from './nights.ts';
 import type { Predator } from './predators.ts';
-import { seeded, type Random } from './random.ts';
 import type { Walker } from './walker.ts';
 
 // In canvas pixels. Pictures are drawn at exactly twice their size, or once for small ones, to keep their pixels even.
@@ -43,11 +44,6 @@ const CROUCH_FRAMES = 6;
 const CAT_LIFT = 11; // its feet are that much lower in its pictures than the others' are
 const BLINK = 0.15; // seconds
 const STEPS = 3.6; // frames for each tile walked
-
-const PATH = '#64766a';
-const PEBBLES = ['#6f8275', '#5a6b60'];
-const BUSH = '#0d1f1a';
-const LEAVES = ['#12291f', '#173527', '#1d4230', '#255039'];
 
 /** An animal's pictures. Without its own for up and down, it goes sideways. */
 interface Sheets {
@@ -120,13 +116,14 @@ export class Renderer {
     this.loaded = Promise.allSettled(Object.values(this.sprites).map((image) => image.decode()));
   }
 
-  draw (game: Game): void {
+  /** The night is for the look of the bush, counted from 1 */
+  draw (game: Game, night: number): void {
     const { canvas, context, sprites } = this;
     if (this.ground === undefined || this.maze !== game.maze) {
       this.maze = game.maze;
       canvas.width = game.maze.width * TILE;
       canvas.height = game.maze.height * TILE;
-      this.ground = drawGround(game.maze);
+      this.ground = drawGround(game.maze, night);
     }
     context.imageSmoothingEnabled = false;
     context.drawImage(this.ground, 0, 0);
@@ -227,45 +224,17 @@ export class Renderer {
   }
 }
 
-/** A stand-in until there are tiles for it: dark bush, on ground lit by the moon */
-function drawGround (maze: Maze): HTMLCanvasElement {
+/** Drawn small and then enlarged, so that its pixels match the pictures' */
+function drawGround (maze: Maze, night: number): HTMLCanvasElement {
+  const small = document.createElement('canvas');
+  small.width = maze.width * TILE / SCALE;
+  small.height = maze.height * TILE / SCALE;
+  drawBush(context2d(small), maze, TILE / SCALE, night, MAPS.length);
   const canvas = document.createElement('canvas');
   canvas.width = maze.width * TILE;
   canvas.height = maze.height * TILE;
   const context = context2d(canvas);
-  const random = seeded(1); // the same bush every time
-  context.fillStyle = PATH;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  for (let y = 0; y < maze.height; y++) {
-    for (let x = 0; x < maze.width; x++) {
-      if (maze.isOpen(x, y)) {
-        speckle(context, random, x * TILE, y * TILE);
-      } else {
-        drawBush(context, random, x * TILE, y * TILE);
-      }
-    }
-  }
+  context.imageSmoothingEnabled = false;
+  context.drawImage(small, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
-
-function speckle (context: CanvasRenderingContext2D, random: Random, left: number, top: number): void {
-  for (let i = 0; i < 7; i++) {
-    context.fillStyle = PEBBLES[i % PEBBLES.length];
-    context.fillRect(left + snap(random() * (TILE - 12)), top + snap(random() * (TILE - 12)), 12, 6);
-  }
-}
-
-function drawBush (context: CanvasRenderingContext2D, random: Random, left: number, top: number): void {
-  context.fillStyle = BUSH;
-  context.fillRect(left, top, TILE, TILE);
-  for (let i = 0; i < 26; i++) {
-    context.fillStyle = LEAVES[Math.floor(i / 26 * LEAVES.length)]; // the lightest on top
-    const x = left + snap(random() * (TILE - 24));
-    const y = top + snap(random() * (TILE - 18));
-    context.fillRect(x + 6, y, 12, 18);
-    context.fillRect(x, y + 6, 24, 6);
-  }
-}
-
-/** Onto a grid of large pixels, to go with the pictures */
-const snap = (at: number): number => Math.floor(at / 6) * 6;
