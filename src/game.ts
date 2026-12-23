@@ -18,6 +18,7 @@ const USUAL_FOOD: Readonly<Record<PredatorKind, FoodKind>> = { stoat: 'egg', cat
 const PAVLOVA_CHANCE = 0.15;
 const FIRST_FOOD = 3; // seconds
 const NEXT_FOOD = 6; // after the last was used
+const FOOD_EACH = 2; // pieces a night for each predator, or a player could leave the last grub and eat for ever
 const FOOD_DISTANCE = 6; // tiles from the kiwi, at least
 const LIVES = 3;
 const KIWI_SPEED = 4.5; // tiles a second
@@ -58,6 +59,7 @@ export class Game {
   lives: number;
   score: number;
   private foodWait = FIRST_FOOD;
+  private foodLeft: number; // still to turn up tonight
   private time = 0;
   private readonly scent = new Map<number, number>(); // when the kiwi was last on each tile
   private readonly random: Random;
@@ -75,6 +77,7 @@ export class Game {
     this.traps = this.maze.traps.map((tile) => ({ tile, state: 'idle', wait: 0 }));
     this.kiwi = new Walker(this.maze.kiwi);
     this.predators = night.predators.map((kind, i) => createPredator(kind, this.startFor(i), night));
+    this.foodLeft = night.predators.length * FOOD_EACH;
     this.left = new Map(this.maze.grubs.map((tile) => [this.key(tile), tile]));
     this.random = random;
     this.world = {
@@ -208,7 +211,8 @@ export class Game {
       return;
     }
     this.foodWait -= dt;
-    if (this.foodWait <= 0) {
+    if (this.foodWait <= 0 && this.foodLeft > 0) {
+      this.foodLeft--;
       const { kiwi } = this;
       const spots = this.maze.paths.filter((tile) => this.trapAt(tile) === undefined &&
         Math.abs(tile.x - kiwi.x) + Math.abs(tile.y - kiwi.y) >= FOOD_DISTANCE);

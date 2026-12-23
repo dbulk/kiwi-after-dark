@@ -20,7 +20,7 @@ What the game is meant to be, and how to get there. **Decided** is settled. **Pr
 - **Moving:** along the paths, a tile at a time underneath, drawn smoothly. A turn pressed a little early is kept until the next corner.
 - **Traps:** boxes at fixed spots. Running through one while carrying food baits it. It draws and catches only the predators that like that food, and the others walk through. A sprung trap needs time before it can be baited again.
 - **Coming back:** a caught predator is replaced after a while by another from the edge of the maze, a little faster.
-- **Food:** you carry one piece, to put in a trap or eat for points. Only food for the predators in the maze turns up. Pavlova is smelled from furthest away.
+- **Food:** you carry one piece, to put in a trap or eat for points. Only food for the predators in the maze turns up, and only two pieces a night for each of them, so nobody can leave the last grub and collect points for ever. Pavlova is smelled from furthest away.
 - **Burrows:** a few places to hide, for a short time. Not safe from the ferret.
 - **Lives:** three, to start with.
 
@@ -99,5 +99,4 @@ Rocket Rubble has a fixed-step loop, canvas sizing, sprite loading and touch but
 ## Open questions
 
 - Is trapping needed to finish a night, or only a help?
-- Food keeps coming, so a player could leave the last grub and collect points for ever. Should it run out?
 - Is part of the maze ever dark, or is the whole of it always in view?
