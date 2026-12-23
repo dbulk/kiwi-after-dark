@@ -1,44 +1,68 @@
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { isRunning, look, press, wait } from './browser.ts';
-import { COUNT, type Game } from '../src/game.ts';
+import type { Game } from '../src/game.ts';
 
+// Vite turns an imported picture into its address, and node can't
+registerHooks({
+  load: (url, context, next) => url.endsWith('.png')
+    ? { format: 'module', source: 'export default "";', shortCircuit: true }
+    : next(url, context)
+});
 await import('../src/main.ts'); // once there's a browser for it
 
-type Template = HTMLElement & { game: Game, state: string };
+type Kiwi = HTMLElement & { game: Game, state: string };
 
-function play (): Template {
-  const element = document.createElement('template-game') as Template;
+function play (): Kiwi {
+  const element = document.createElement('kiwi-after-dark') as Kiwi;
   document.body.replaceChildren(element);
   wait(1);
   look(element).click('Play');
   return element;
 }
 
-test('the clock runs only while it is played', () => {
+test('the arrows move the kiwi, and everything stops while it is paused', () => {
   const element = play();
-  wait(1);
-  const { time } = element.game;
-  assert.ok(Math.abs(time - 1) < 0.1);
-  press('Escape');
+  const { kiwi, predators: [{ walker: stoat }] } = element.game;
+  assert.ok(stoat !== undefined);
+  press('ArrowLeft');
+  wait(0.5);
+  assert.ok(kiwi.x < 10);
+  press('p', 'KeyP');
+  assert.equal(element.state, 'paused');
   assert.equal(isRunning(), false);
-  wait(5);
+  const before = [kiwi.x, stoat.x, stoat.y];
+  wait(1);
+  assert.deepEqual([kiwi.x, stoat.x, stoat.y], before);
   press('Escape');
-  assert.equal(element.game.time, time);
+  wait(0.1);
+  assert.notEqual(kiwi.x, before[0]);
 });
 
-test('the last number ends the game, and the next one starts afresh', () => {
+test('the last grub leads to the next night, and being caught for the last time ends the game', () => {
   const element = play();
   const { game } = element;
-  wait(1);
-  for (let number = 1; number <= COUNT; number++) {
-    assert.equal(element.state, 'playing');
-    look(element).click(String(number));
+  const left = (game as unknown as { left: Map<number, unknown> }).left;
+  for (const key of [...left.keys()].filter((key) => key !== 9 * 21 + 9)) {
+    left.delete(key);
   }
-  assert.equal(element.state, 'over');
-  assert.match(look(element).title, /You scored/);
+  press('ArrowLeft');
   wait(1);
-  look(element).click('Play Again');
+  assert.equal(element.state, 'paused');
+  assert.equal(look(element).title, 'Night 2');
+  assert.match(look(element).text, /Watch out for the cat/);
+  look(element).click('Go');
+  assert.equal(element.state, 'playing');
   assert.notEqual(element.game, game);
-  assert.equal(element.game.next, 1);
+  assert.equal(element.game.score, game.score);
+
+  element.game.lives = 1;
+  element.game.predators[0].walker = element.game.kiwi;
+  wait(1);
+  assert.equal(element.state, 'over');
+  assert.match(look(element).text, /You made it to night 2/);
+  look(element).click('Play Again');
+  assert.equal(element.game.score, 0);
+  assert.equal(element.game.predators.length, 2);
 });

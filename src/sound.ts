@@ -4,8 +4,15 @@ import { load, save } from './storage.ts';
 const VOLUME = 0.08;
 
 const tones: Record<GameEvent, { pitch: number, seconds: number }> = {
-  right: { pitch: 459, seconds: 0.06 },
-  wrong: { pitch: 160, seconds: 0.15 },
+  grub: { pitch: 459, seconds: 0.04 },
+  armed: { pitch: 330, seconds: 0.08 },
+  trapped: { pitch: 880, seconds: 0.2 },
+  caught: { pitch: 150, seconds: 0.35 },
+  over: { pitch: 110, seconds: 0.6 },
+  picked: { pitch: 620, seconds: 0.1 },
+  spotted: { pitch: 980, seconds: 0.12 },
+  eaten: { pitch: 740, seconds: 0.15 },
+  burrow: { pitch: 240, seconds: 0.18 },
   won: { pitch: 690, seconds: 0.3 }
 };
 
