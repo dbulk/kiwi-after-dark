@@ -1,8 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.2.0 - 2026-12-23
 
 - The kiwi takes real steps going up and down, and so do the cat, possum and ferret going up
+- After a pause and before each night, a 3, 2, 1 shows over the game before play carries on, so you can see who is near
+- The sound button works while the game is paused
+- For sites: set `byline` or `byline-logo` to put your name or logo on the start screen. It no longer says who made the game, which is under Credits
 
 ## v0.1.0 - 2026-12-22
 

@@ -36,7 +36,9 @@ test('the arrows move the kiwi, and everything stops while it is paused', () => 
   wait(1);
   assert.deepEqual([kiwi.x, stoat.x, stoat.y], before);
   press('Escape');
-  wait(0.1);
+  wait(2.9);
+  assert.deepEqual([kiwi.x, stoat.x, stoat.y], before, 'not before the count is over');
+  wait(0.2);
   assert.notEqual(kiwi.x, before[0]);
 });
 
@@ -53,6 +55,8 @@ test('the last grub leads to the next night, and being caught for the last time 
   assert.equal(look(element).title, 'Night 2');
   assert.match(look(element).text, /Watch out for the cat/);
   look(element).click('Go');
+  assert.equal(element.state, 'counting');
+  wait(3.1);
   assert.equal(element.state, 'playing');
   assert.notEqual(element.game, game);
   assert.equal(element.game.score, game.score);
@@ -65,4 +69,44 @@ test('the last grub leads to the next night, and being caught for the last time 
   look(element).click('Play Again');
   assert.equal(element.game.score, 0);
   assert.equal(element.game.predators.length, 2);
+});
+
+test('bait can not be eaten while it is paused or counting', () => {
+  const element = play();
+  const { game } = element;
+  let eaten = 0;
+  game.eat = () => { eaten++; return []; };
+  const page = element.shadowRoot?.querySelector('.page');
+  const tap = (): void => {
+    for (const type of ['pointerdown', 'pointerup']) {
+      page?.dispatchEvent(Object.assign(new MouseEvent(type), { pointerType: 'touch' }));
+    }
+  };
+  tap();
+  press('e', 'KeyE');
+  assert.equal(eaten, 2);
+  press('p', 'KeyP');
+  tap();
+  press('e', 'KeyE');
+  wait(1);
+  look(element).click('Resume');
+  assert.equal(element.state, 'counting');
+  tap();
+  press('e', 'KeyE');
+  assert.equal(eaten, 2);
+  element.remove();
+});
+
+test('scores and settings from earlier versions are still there', () => {
+  for (const [key, saved] of [['mine', '[{"score":8250,"at":1766400000000}]']]) {
+    localStorage.clear();
+    localStorage.setItem(`kiwi-after-dark:${key}`, saved);
+    localStorage.setItem('kiwi-after-dark:muted', 'true');
+    const element = document.createElement('kiwi-after-dark');
+    document.body.replaceChildren(element);
+    look(element).click('High Scores');
+    assert.match(look(element).text, /8,250/, key);
+    look(element).click('Sound: Off'); // throws if it isn't
+  }
+  localStorage.clear();
 });
