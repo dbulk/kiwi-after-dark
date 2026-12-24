@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The kiwi takes real steps going up and down, and so do the cat, possum and ferret going up
+
 ## v0.1.0 - 2026-12-22
 
 - A start screen, with the kiwi walking through the bush at night. High scores, how to play and credits open inside it
