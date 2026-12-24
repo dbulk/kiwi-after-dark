@@ -113,6 +113,7 @@ export class Renderer {
   };
   private maze: Maze | undefined;
   private ground: HTMLCanvasElement | undefined; // the maze, drawn once
+  private detail = 1; // times over that it's drawn, a whole number to keep the pixels even
 
   constructor () {
     this.loaded = Promise.allSettled(Object.values(this.sprites).map((image) => image.decode()));
@@ -123,10 +124,15 @@ export class Renderer {
     const { canvas, context, sprites } = this;
     if (this.ground === undefined || this.maze !== game.maze) {
       this.maze = game.maze;
-      canvas.width = game.maze.width * TILE;
-      canvas.height = game.maze.height * TILE;
       this.ground = drawGround(game.maze, night);
     }
+    const { width, height } = this.ground;
+    this.detail = canvas.clientWidth * window.devicePixelRatio > width ? 2 : 1; // shown larger than it is
+    if (canvas.width !== width * this.detail || canvas.height !== height * this.detail) {
+      canvas.width = width * this.detail;
+      canvas.height = height * this.detail;
+    }
+    context.setTransform(this.detail, 0, 0, this.detail, 0, 0);
     context.imageSmoothingEnabled = false;
     context.drawImage(this.ground, 0, 0);
     for (const { x, y } of game.maze.burrows) {
