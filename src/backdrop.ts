@@ -1,6 +1,6 @@
+import { Scene } from '@dbulk/game-shell';
 import { seeded } from './random.ts';
 import type { Sprites } from './renderer.ts';
-import { Scene } from './scene.ts';
 
 const STILL = 0; // seconds in, with the kiwi and the stoat in view
 const FRAME = 64; // pixels each way, of the animals' pictures
