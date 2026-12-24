@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.1 - 2026-12-24
+
+- For sites: the screenshot shows only the play, without the title and buttons
+
 ## v0.2.0 - 2026-12-23
 
 - The kiwi takes real steps going up and down, and so do the cat, possum and ferret going up
