@@ -1,6 +1,6 @@
 {
   "name": "kiwi-after-dark",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Slip through the night bush as a kiwi, and lead the predators into traps",
   "scripts": {
     "start": "vite",
@@ -24,6 +24,6 @@
     "vite": "^8.4.4"
   },
   "dependencies": {
-    "@dbulk/game-shell": "https://github.com/dbulk/game-shell/releases/download/v0.1.0/dbulk-game-shell-0.1.0.tgz"
+    "@dbulk/game-shell": "https://github.com/dbulk/game-shell/releases/download/v0.1.1/dbulk-game-shell-0.1.1.tgz"
   }
 }

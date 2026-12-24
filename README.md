@@ -17,7 +17,7 @@ It fills the box it's given, so give it a height. The `index.html` in the folder
 
 ### Your name or logo
 
-Set `byline`, `byline-logo` or both, and the start screen shows them under the game's name:
+Set `byline`, `byline-logo` or both, and the start screen shows them under the game's name. With `byline-logo-dark` too, it shows whichever logo suits its background:
 
 ```html
 <kiwi-after-dark byline="by Us" byline-logo="/logo.svg"></kiwi-after-dark>
