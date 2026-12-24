@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The maze fills a big screen, sharply, and the buttons and text are larger to match
+
 ## v0.2.1 - 2026-12-24
 
 - For sites: the screenshot shows only the play, without the title and buttons
