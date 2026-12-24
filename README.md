@@ -15,6 +15,14 @@ Unzip the [latest release](https://github.com/dbulk/kiwi-after-dark/releases/lat
 
 It fills the box it's given, so give it a height. The `index.html` in the folder plays it on a page of its own. `icon.svg` and `apple-touch-icon.png` are the game's icons, for your pages to use. The player's ten best games, their initials and the sound setting are kept in `localStorage`, under keys starting with `kiwi-after-dark:`.
 
+### Your name or logo
+
+Set `byline`, `byline-logo` or both, and the start screen shows them under the game's name:
+
+```html
+<kiwi-after-dark byline="by Us" byline-logo="/logo.svg"></kiwi-after-dark>
+```
+
 ### Sound
 
 By itself the game has its own sound button. Set `effects-volume`, from 0 to 1, and it uses that and hides its button. The element's `channels` property lists the sounds it has, `['effects']` here.

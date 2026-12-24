@@ -1,5 +1,6 @@
+import { el } from '@dbulk/game-shell';
+import { Shell, type Content } from '@dbulk/game-shell/shell';
 import { makeNight } from './backdrop.ts';
-import { el } from './dom.ts';
 import { Game, type GameEvent } from './game.ts';
 import { Swipes, keyDirection } from './input.ts';
 import { LOGO } from './logo.ts';
@@ -7,7 +8,8 @@ import { Loop } from './loop.ts';
 import { night } from './nights.ts';
 import { seeded } from './random.ts';
 import { Renderer } from './renderer.ts';
-import { Shell, type Content } from './shell.ts';
+import { Sound } from './sound.ts';
+import styles from './styles.ts';
 
 const HELP = `Eat every grub, and don't get caught.
 
@@ -18,12 +20,15 @@ Code under the MIT license
 Art includes AI-generated images, edited for the game
 Logo lettering from Chango by Fontstage`;
 
+const formatScore = (score: number): string => score.toLocaleString();
+
 const onButton = (event: Event): boolean => event.composedPath()[0] instanceof HTMLButtonElement;
 
 class GameElement extends Shell {
   private night = 1;
   private game = new Game(seeded(Date.now()), night(1));
   private readonly renderer = new Renderer();
+  protected readonly sound = new Sound(this.volume);
   protected readonly logo = LOGO;
   protected readonly backdrop = makeNight(this.renderer.sprites);
   private readonly status = el('p', { className: 'status' });
@@ -31,11 +36,21 @@ class GameElement extends Shell {
   private readonly loop = new Loop((dt) => { this.step(dt); }, () => { this.draw(); });
 
   constructor () {
-    super('Kiwi After Dark');
+    super({
+      name: 'Kiwi After Dark',
+      prefix: 'kiwi-after-dark:',
+      styles,
+      countIn: true,
+      scores: { board: 'main', format: formatScore }
+    });
     const { canvas } = this.renderer;
     canvas.role = 'img';
-    // Anywhere on the page, as a thumb rests below the maze
-    this.page.addEventListener('pointerdown', ({ clientX, clientY }) => { this.swipes.begin(clientX, clientY); });
+    // Anywhere on the page, as a thumb rests below the maze. It still gets touches while a dialog is open.
+    this.page.addEventListener('pointerdown', ({ clientX, clientY }) => {
+      if (this.state === 'playing' || this.state === 'counting') {
+        this.swipes.begin(clientX, clientY);
+      }
+    });
     this.page.addEventListener('pointermove', ({ clientX, clientY }) => {
       const direction = this.swipes.move(clientX, clientY);
       if (direction !== undefined) {
@@ -44,7 +59,7 @@ class GameElement extends Shell {
     });
     this.page.addEventListener('pointerup', (event) => {
       if (this.swipes.end() && event.pointerType === 'touch' && !onButton(event)) {
-        this.hear(this.game.eat());
+        this.eat();
       }
     });
     for (const type of ['pointercancel', 'pointerleave']) {
@@ -70,6 +85,10 @@ class GameElement extends Shell {
     }
   }
 
+  protected startCount (): void {
+    this.draw(); // the next night's maze
+  }
+
   protected helpContent (): Content {
     return [HELP];
   }
@@ -83,19 +102,21 @@ class GameElement extends Shell {
     return this.helpContent();
   }
 
-  protected formatScore (score: number): string {
-    return score.toLocaleString();
-  }
-
   protected keyDown (event: KeyboardEvent): void {
     const direction = keyDirection(event.code);
     if (direction !== undefined) {
       event.preventDefault(); // no scrolling
       this.game.turn(direction);
     } else if (event.code === 'KeyE') {
-      this.hear(this.game.eat());
+      this.eat();
     } else if (event.code === 'KeyP') {
       this.pause();
+    }
+  }
+
+  private eat (): void {
+    if (this.state === 'playing') { // not during the count
+      this.hear(this.game.eat());
     }
   }
 
@@ -112,7 +133,7 @@ class GameElement extends Shell {
       this.game = new Game(seeded(Date.now()), night(this.night), game);
       this.interrupt(`Night ${this.night}`, news, 'Go');
     } else if (game.over) {
-      this.finish(game.score, `The ${game.caughtBy} got you`, `You made it to night ${this.night}. `);
+      this.finish(`The ${game.caughtBy} got you`, { score: game.score, note: `You made it to night ${this.night}.` });
     }
   }
 
@@ -135,7 +156,7 @@ class GameElement extends Shell {
     const { game, renderer: { canvas } } = this;
     this.renderer.draw(game, this.night);
     const carrying = game.carrying === undefined ? '' : `. Carrying ${game.carrying}: put it in a trap, or E to eat it`;
-    const status = `Night ${this.night}, score ${this.formatScore(game.score)}, lives ${game.lives}${carrying}`;
+    const status = `Night ${this.night}, score ${formatScore(game.score)}, lives ${game.lives}${carrying}`;
     if (this.status.textContent !== status) {
       this.status.textContent = status;
       canvas.ariaLabel = `A kiwi in a maze of bush, with these about: ${game.predators.map(({ kind }) => kind).join(', ')}. Lives: ${game.lives}, grubs left: ${game.grubs.length}`;
