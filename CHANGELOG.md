@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.0 - 2026-12-24
 
 - The maze fills a big screen, sharply, and the buttons and text are larger to match
 
