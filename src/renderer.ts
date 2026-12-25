@@ -27,7 +27,7 @@ import stoatWalk from './assets/stoat-walk.png';
 import trap from './assets/trap.png';
 import { drawBush } from './bush.ts';
 import type { Game, Trap } from './game.ts';
-import type { Maze } from './maze.ts';
+import { TURNED, type Direction, type Maze, type Tile } from './maze.ts';
 import { MAPS } from './nights.ts';
 import type { Predator } from './predators.ts';
 import type { Walker } from './walker.ts';
@@ -59,6 +59,14 @@ interface Sheets {
   readonly lift?: number
   /** Its first frame is for standing sideways */
   readonly still?: HTMLImageElement
+}
+
+/** What there is to draw of a walker */
+interface Shown extends Tile {
+  readonly distance: number
+  readonly direction: Direction | undefined
+  readonly heading: Direction
+  readonly side: 'left' | 'right'
 }
 
 function load (url: string): HTMLImageElement {
@@ -111,7 +119,10 @@ export class Renderer {
     stoatWalk: load(stoatWalk),
     trap: load(trap)
   };
+  /** Whether across and down are swapped, for a box that's taller than wide */
+  turned = false;
   private maze: Maze | undefined;
+  private drawnTurned = false; // how the ground was drawn
   private ground: HTMLCanvasElement | undefined; // the maze, drawn once
   private detail = 1; // times over that it's drawn, a whole number to keep the pixels even
 
@@ -122,9 +133,10 @@ export class Renderer {
   /** The night is for the look of the bush, counted from 1 */
   draw (game: Game, night: number): void {
     const { canvas, context, sprites } = this;
-    if (this.ground === undefined || this.maze !== game.maze) {
+    if (this.ground === undefined || this.maze !== game.maze || this.drawnTurned !== this.turned) {
       this.maze = game.maze;
-      this.ground = drawGround(game.maze, night);
+      this.drawnTurned = this.turned;
+      this.ground = drawGround(this.turned ? game.maze.turned : game.maze, night);
     }
     const { width, height } = this.ground;
     this.detail = canvas.clientWidth * window.devicePixelRatio > width ? 2 : 1; // shown larger than it is
@@ -135,25 +147,28 @@ export class Renderer {
     context.setTransform(this.detail, 0, 0, this.detail, 0, 0);
     context.imageSmoothingEnabled = false;
     context.drawImage(this.ground, 0, 0);
-    for (const { x, y } of game.maze.burrows) {
+    for (const { x, y } of game.maze.burrows.map(this.place)) {
       this.drawFrame(sprites.burrow, 0, 32, x, y);
     }
-    for (const { x, y } of game.grubs) {
+    for (const { x, y } of game.grubs.map(this.place)) {
       this.drawFrame(sprites.grub, 0, 16, x, y);
     }
-    for (const { tile, state, bait } of game.traps) {
+    for (const { tile: at, state, bait } of game.traps) {
+      const tile = this.place(at);
       this.drawFrame(sprites.trap, TRAP_FRAMES.indexOf(state), 32, tile.x, tile.y);
       if (bait !== undefined) {
         this.drawFrame(sprites[bait], 0, 32, tile.x + TRAP_DOOR.x / TILE, tile.y + TRAP_DOOR.y / TILE, { scale: 1 });
       }
     }
     if (game.food !== undefined) {
-      this.drawFrame(sprites[game.food.kind], 0, 32, game.food.tile.x, game.food.tile.y);
+      const { x, y } = this.place(game.food.tile);
+      this.drawFrame(sprites[game.food.kind], 0, 32, x, y);
     }
     for (const predator of game.predators) {
       this.drawPredator(predator);
     }
-    const { kiwi, fright, carrying } = game;
+    const { fright, carrying } = game;
+    const kiwi = this.view(game.kiwi);
     if (Math.floor(fright / BLINK) % 2 === 0) {
       this.drawWalker(kiwi, { side: sprites.kiwiWalk, up: sprites.kiwiUp, down: sprites.kiwiDown, still: sprites.kiwiStill });
       if (carrying !== undefined) {
@@ -162,11 +177,24 @@ export class Renderer {
     }
   }
 
-  private drawPredator ({ kind, walker, alert, low }: Predator): void {
+  /** Where a tile shows */
+  private readonly place = ({ x, y }: Tile): Tile => this.turned ? { x: y, y: x } : { x, y };
+
+  /** A walker as it shows */
+  private view ({ x, y, distance, direction, heading, side }: Walker): Shown {
+    if (!this.turned) {
+      return { x, y, distance, direction, heading, side };
+    }
+    const looks = TURNED[heading];
+    return { x: y, y: x, distance, direction: direction && TURNED[direction], heading: looks, side: looks === 'left' ? 'left' : 'right' };
+  }
+
+  private drawPredator ({ kind, walker: walking, alert, low }: Predator): void {
     const { sprites } = this;
-    if (walker === undefined) {
+    if (walking === undefined) {
       return;
     }
+    const walker = this.view(walking);
     if (kind === 'stoat') {
       this.drawWalker(walker, { side: sprites.stoatWalk, up: sprites.stoatUp, down: sprites.stoatDown, weave: { up: 29, down: 36 } });
     } else if (kind === 'possum') {
@@ -188,7 +216,7 @@ export class Renderer {
     }
   }
 
-  private drawWalker ({ x, y, distance, direction, heading, side }: Walker, sheets: Sheets): void {
+  private drawWalker ({ x, y, distance, direction, heading, side }: Shown, sheets: Sheets): void {
     const frame = direction === undefined ? 0 : Math.floor(distance * STEPS) % FRAMES;
     const upright = heading === 'up' || heading === 'down' ? heading : undefined;
     const sheet = upright && sheets[upright];
@@ -205,7 +233,7 @@ export class Renderer {
   }
 
   /** Shows that a predator has noticed the kiwi */
-  private drawAlert ({ x, y }: Walker, lift: number): void {
+  private drawAlert ({ x, y }: Tile, lift: number): void {
     const { context } = this;
     const left = Math.round((x + 0.5) * TILE) - 5;
     const top = Math.round((y - 0.45) * TILE) - lift * SCALE;
