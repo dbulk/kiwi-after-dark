@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DIRECTIONS, Maze } from '../src/maze.ts';
+import { DIRECTIONS, Maze, TURNED, type Direction } from '../src/maze.ts';
 import { MAPS, night } from '../src/nights.ts';
 
 test('every maze is a rectangle, closed all the way round', () => {
@@ -13,6 +13,19 @@ test('every maze is a rectangle, closed all the way round', () => {
     }
     for (let y = 0; y < maze.height; y++) {
       assert.ok(!maze.isOpen(0, y) && !maze.isOpen(maze.width - 1, y));
+    }
+  }
+});
+
+test('turned, a maze has the same ways through it', () => {
+  for (const map of MAPS) {
+    const maze = new Maze(map);
+    const { turned } = maze;
+    assert.deepEqual([turned.width, turned.height], [maze.height, maze.width]);
+    for (const { x, y } of maze.grubs) {
+      for (const way of Object.keys(DIRECTIONS) as Direction[]) {
+        assert.equal(turned.canGo({ x: y, y: x }, TURNED[way]), maze.canGo({ x, y }, way));
+      }
     }
   }
 });

@@ -5,6 +5,7 @@ import { Game, type GameEvent } from './game.ts';
 import { Swipes, keyDirection } from './input.ts';
 import { LOGO } from './logo.ts';
 import { Loop } from './loop.ts';
+import { TURNED, type Direction } from './maze.ts';
 import { night } from './nights.ts';
 import { seeded } from './random.ts';
 import { Renderer } from './renderer.ts';
@@ -54,7 +55,7 @@ class GameElement extends Shell {
     this.page.addEventListener('pointermove', ({ clientX, clientY }) => {
       const direction = this.swipes.move(clientX, clientY);
       if (direction !== undefined) {
-        this.game.turn(direction);
+        this.steer(direction);
       }
     });
     this.page.addEventListener('pointerup', (event) => {
@@ -66,7 +67,6 @@ class GameElement extends Shell {
       this.page.addEventListener(type, () => { this.swipes.end(); });
     }
     this.page.append(this.status, canvas);
-    this.page.style.setProperty('--shape', String(this.game.maze.width / this.game.maze.height));
     this.draw();
     void this.renderer.loaded.then(() => { this.draw(); this.backdrop.draw(); });
   }
@@ -106,12 +106,37 @@ class GameElement extends Shell {
     const direction = keyDirection(event.code);
     if (direction !== undefined) {
       event.preventDefault(); // no scrolling
-      this.game.turn(direction);
+      this.steer(direction);
     } else if (event.code === 'KeyE') {
       this.eat();
     } else if (event.code === 'KeyP') {
       this.pause();
     }
+  }
+
+  protected listen (signal: AbortSignal): void {
+    const resizing = new ResizeObserver(this.fit);
+    resizing.observe(this);
+    signal.addEventListener('abort', () => { resizing.disconnect(); });
+    this.fit();
+  }
+
+  /** Turns the maze in a tall box, such as a phone held upright. Only what's seen turns, so the game is the same. */
+  private readonly fit = (): void => {
+    const { width, height } = this.game.maze;
+    const turned = this.clientHeight > this.clientWidth;
+    if (turned !== this.renderer.turned) {
+      this.pause(); // it's not where it was
+      this.renderer.turned = turned;
+      this.draw();
+    }
+    this.page.classList.toggle('turned', turned);
+    this.page.style.setProperty('--shape', String(turned ? height / width : width / height));
+  };
+
+  /** Takes the way it looks to the player */
+  private steer (direction: Direction): void {
+    this.game.turn(this.renderer.turned ? TURNED[direction] : direction);
   }
 
   private eat (): void {

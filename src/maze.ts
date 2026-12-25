@@ -9,6 +9,9 @@ export const DIRECTIONS: Readonly<Record<Direction, Tile & { readonly opposite: 
   right: { x: 1, y: 0, opposite: 'left' }
 };
 
+/** Where each way goes when across and down are swapped, and back again */
+export const TURNED: Readonly<Record<Direction, Direction>> = { up: 'left', left: 'up', down: 'right', right: 'down' };
+
 const BUSH = '#B';
 
 export class Maze {
@@ -32,6 +35,11 @@ export class Maze {
     this.burrows = this.find('B');
     [this.kiwi] = this.find('K');
     this.starts = ['1', '2', '3', '4'].flatMap((mark) => this.find(mark));
+  }
+
+  /** The same maze with across and down swapped, for drawing it in a tall box */
+  get turned (): Maze {
+    return new Maze(Array.from({ length: this.width }, (_, x) => this.rows.map((row) => row[x]).join('')).join('\n'));
   }
 
   isOpen (x: number, y: number): boolean {
