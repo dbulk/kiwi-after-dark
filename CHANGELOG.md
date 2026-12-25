@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The stoat, cat and possum walk more naturally up and down the maze
+
 ## v0.3.1 - 2026-12-24
 
 - On a phone held upright, the maze is turned to fill the screen. Sideways, it takes the whole height, with the night, score and lives beside it
