@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.1 - 2026-12-24
 
 - On a phone held upright, the maze is turned to fill the screen. Sideways, it takes the whole height, with the night, score and lives beside it
 - Menu, on the pause screen, goes back to the start screen, where you can resume
