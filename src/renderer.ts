@@ -37,7 +37,6 @@ const TILE = 84;
 const SCALE = 2;
 const FRAME = 64; // each frame of an animal's sheet, before scaling
 const FRAMES = 8; // two steps, one with each side
-const STEP_FRAMES = FRAMES / 2;
 const TRAP_FRAMES: readonly Trap['state'][] = ['idle', 'armed', 'sprung'];
 const TRAP_DOOR = { x: 10, y: 12 }; // the middle of its opening, from the middle of the picture
 const CROUCH_FRAMES = 6;
@@ -51,10 +50,10 @@ interface Sheets {
   readonly up?: HTMLImageElement
   readonly down?: HTMLImageElement
   /**
-   * For front and back views drawn at a slight angle. They're mirrored on every other step, so that it weaves as it
-   * runs. These are the columns down the middle of its body, which stay in place.
+   * For front and back views drawn at an angle. Every other walk through them is mirrored, so that it goes back and
+   * forth. These are the columns down the middle of its body, which stay in place.
    */
-  readonly weave?: { readonly up: number, readonly down: number }
+  readonly weave?: { readonly up?: number, readonly down?: number }
   /** How far to raise them, in their own pixels */
   readonly lift?: number
   /** Its first frame is for standing sideways */
@@ -196,7 +195,7 @@ export class Renderer {
     }
     const walker = this.view(walking);
     if (kind === 'stoat') {
-      this.drawWalker(walker, { side: sprites.stoatWalk, up: sprites.stoatUp, down: sprites.stoatDown, weave: { up: 29, down: 36 } });
+      this.drawWalker(walker, { side: sprites.stoatWalk, up: sprites.stoatUp, down: sprites.stoatDown });
     } else if (kind === 'possum') {
       this.drawWalker(walker, { side: sprites.possumWalk, up: sprites.possumUp, down: sprites.possumDown });
     } else if (kind === 'ferret') {
@@ -209,7 +208,7 @@ export class Renderer {
       const frame = Math.round(low * (CROUCH_FRAMES - 1));
       this.drawFrame(sprites.catCrouch, frame, FRAME, walker.x, walker.y, { flip: walker.side === 'left', lift: CAT_LIFT });
     } else {
-      this.drawWalker(walker, { side: sprites.catWalk, up: sprites.catUp, down: sprites.catDown, lift: CAT_LIFT });
+      this.drawWalker(walker, { side: sprites.catWalk, up: sprites.catUp, down: sprites.catDown, weave: { down: 32 }, lift: CAT_LIFT });
     }
     if (alert) {
       this.drawAlert(walker, kind === 'cat' ? CAT_LIFT : 0);
@@ -217,15 +216,14 @@ export class Renderer {
   }
 
   private drawWalker ({ x, y, distance, direction, heading, side }: Shown, sheets: Sheets): void {
-    const frame = direction === undefined ? 0 : Math.floor(distance * STEPS) % FRAMES;
+    const step = direction === undefined ? 0 : Math.floor(distance * STEPS);
+    const frame = step % FRAMES;
     const upright = heading === 'up' || heading === 'down' ? heading : undefined;
     const sheet = upright && sheets[upright];
     if (upright !== undefined && sheet !== undefined) {
-      if (sheets.weave === undefined) {
-        this.drawFrame(sheet, frame, FRAME, x, y, { lift: sheets.lift });
-      } else { // the first step, and then the same one mirrored
-        this.drawFrame(sheet, frame % STEP_FRAMES, FRAME, x, y, { flip: frame >= STEP_FRAMES, axis: sheets.weave[upright], lift: sheets.lift });
-      }
+      const axis = sheets.weave?.[upright];
+      const flip = axis !== undefined && step % (FRAMES * 2) >= FRAMES;
+      this.drawFrame(sheet, frame, FRAME, x, y, { flip, axis, lift: sheets.lift });
     } else {
       const sideways = direction === undefined ? sheets.still ?? sheets.side : sheets.side;
       this.drawFrame(sideways, frame, FRAME, x, y, { flip: side === 'left', lift: sheets.lift });
@@ -246,7 +244,7 @@ export class Renderer {
 
   /** Around the middle of a tile, or of a place between two. The axis is the column of the picture that goes there. */
   private drawFrame (sheet: HTMLImageElement, frame: number, size: number, x: number, y: number,
-    { flip = false, axis = size / 2, scale = SCALE, lift = 0 }: { flip?: boolean, axis?: number, scale?: number, lift?: number | undefined } = {}): void {
+    { flip = false, axis = size / 2, scale = SCALE, lift = 0 }: { flip?: boolean, axis?: number | undefined, scale?: number, lift?: number | undefined } = {}): void {
     if (sheet.naturalWidth === 0) {
       return; // it hasn't loaded
     }
