@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The stoat, cat and possum walk more naturally up and down the maze
+- The stoat, cat, possum and ferret walk more naturally up and down the maze
 
 ## v0.3.1 - 2026-12-24
 
