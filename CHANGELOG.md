@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.2 - 2026-12-27
 
 - The stoat, cat, possum and ferret walk more naturally up and down the maze
 
