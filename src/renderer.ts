@@ -37,7 +37,6 @@ const TILE = 84;
 const SCALE = 2;
 const FRAME = 64; // each frame of an animal's sheet, before scaling
 const FRAMES = 8; // two steps, one with each side
-const STEP_FRAMES = FRAMES / 2;
 const TRAP_FRAMES: readonly Trap['state'][] = ['idle', 'armed', 'sprung'];
 const TRAP_DOOR = { x: 10, y: 12 }; // the middle of its opening, from the middle of the picture
 const CROUCH_FRAMES = 6;
@@ -50,11 +49,6 @@ interface Sheets {
   readonly side: HTMLImageElement
   readonly up?: HTMLImageElement
   readonly down?: HTMLImageElement
-  /**
-   * For front and back views drawn at a slight angle. They're mirrored on every other step, so that it weaves as it
-   * runs. These are the columns down the middle of its body, which stay in place.
-   */
-  readonly weave?: { readonly up: number, readonly down: number }
   /** How far to raise them, in their own pixels */
   readonly lift?: number
   /** Its first frame is for standing sideways */
@@ -196,7 +190,7 @@ export class Renderer {
     }
     const walker = this.view(walking);
     if (kind === 'stoat') {
-      this.drawWalker(walker, { side: sprites.stoatWalk, up: sprites.stoatUp, down: sprites.stoatDown, weave: { up: 29, down: 36 } });
+      this.drawWalker(walker, { side: sprites.stoatWalk, up: sprites.stoatUp, down: sprites.stoatDown });
     } else if (kind === 'possum') {
       this.drawWalker(walker, { side: sprites.possumWalk, up: sprites.possumUp, down: sprites.possumDown });
     } else if (kind === 'ferret') {
@@ -221,11 +215,7 @@ export class Renderer {
     const upright = heading === 'up' || heading === 'down' ? heading : undefined;
     const sheet = upright && sheets[upright];
     if (upright !== undefined && sheet !== undefined) {
-      if (sheets.weave === undefined) {
-        this.drawFrame(sheet, frame, FRAME, x, y, { lift: sheets.lift });
-      } else { // the first step, and then the same one mirrored
-        this.drawFrame(sheet, frame % STEP_FRAMES, FRAME, x, y, { flip: frame >= STEP_FRAMES, axis: sheets.weave[upright], lift: sheets.lift });
-      }
+      this.drawFrame(sheet, frame, sheet.naturalHeight, x, y, { lift: sheets.lift }); // the cat's from the front are larger
     } else {
       const sideways = direction === undefined ? sheets.still ?? sheets.side : sheets.side;
       this.drawFrame(sideways, frame, FRAME, x, y, { flip: side === 'left', lift: sheets.lift });
@@ -244,9 +234,9 @@ export class Renderer {
     context.fillRect(left, top + 25, 10, 9);
   }
 
-  /** Around the middle of a tile, or of a place between two. The axis is the column of the picture that goes there. */
+  /** Around the middle of a tile, or of a place between two. */
   private drawFrame (sheet: HTMLImageElement, frame: number, size: number, x: number, y: number,
-    { flip = false, axis = size / 2, scale = SCALE, lift = 0 }: { flip?: boolean, axis?: number, scale?: number, lift?: number | undefined } = {}): void {
+    { flip = false, scale = SCALE, lift = 0 }: { flip?: boolean, scale?: number, lift?: number | undefined } = {}): void {
     if (sheet.naturalWidth === 0) {
       return; // it hasn't loaded
     }
@@ -255,7 +245,7 @@ export class Renderer {
     context.save();
     context.translate(Math.round((x + 0.5) * TILE), Math.round((y + 0.5) * TILE));
     context.scale(flip ? -1 : 1, 1);
-    context.drawImage(sheet, frame * size, 0, size, size, -axis * scale, -drawn / 2 - lift * scale, drawn, drawn);
+    context.drawImage(sheet, frame * size, 0, size, size, -drawn / 2, -drawn / 2 - lift * scale, drawn, drawn);
     context.restore();
   }
 }
