@@ -49,11 +49,6 @@ interface Sheets {
   readonly side: HTMLImageElement
   readonly up?: HTMLImageElement
   readonly down?: HTMLImageElement
-  /**
-   * For front and back views drawn at an angle. Every other walk through them is mirrored, so that it goes back and
-   * forth. These are the columns down the middle of its body, which stay in place.
-   */
-  readonly weave?: { readonly up?: number, readonly down?: number }
   /** How far to raise them, in their own pixels */
   readonly lift?: number
   /** Its first frame is for standing sideways */
@@ -208,7 +203,7 @@ export class Renderer {
       const frame = Math.round(low * (CROUCH_FRAMES - 1));
       this.drawFrame(sprites.catCrouch, frame, FRAME, walker.x, walker.y, { flip: walker.side === 'left', lift: CAT_LIFT });
     } else {
-      this.drawWalker(walker, { side: sprites.catWalk, up: sprites.catUp, down: sprites.catDown, weave: { down: 32 }, lift: CAT_LIFT });
+      this.drawWalker(walker, { side: sprites.catWalk, up: sprites.catUp, down: sprites.catDown, lift: CAT_LIFT });
     }
     if (alert) {
       this.drawAlert(walker, kind === 'cat' ? CAT_LIFT : 0);
@@ -216,14 +211,11 @@ export class Renderer {
   }
 
   private drawWalker ({ x, y, distance, direction, heading, side }: Shown, sheets: Sheets): void {
-    const step = direction === undefined ? 0 : Math.floor(distance * STEPS);
-    const frame = step % FRAMES;
+    const frame = direction === undefined ? 0 : Math.floor(distance * STEPS) % FRAMES;
     const upright = heading === 'up' || heading === 'down' ? heading : undefined;
     const sheet = upright && sheets[upright];
     if (upright !== undefined && sheet !== undefined) {
-      const axis = sheets.weave?.[upright];
-      const flip = axis !== undefined && step % (FRAMES * 2) >= FRAMES;
-      this.drawFrame(sheet, frame, FRAME, x, y, { flip, axis, lift: sheets.lift });
+      this.drawFrame(sheet, frame, sheet.naturalHeight, x, y, { lift: sheets.lift }); // the cat's from the front are larger
     } else {
       const sideways = direction === undefined ? sheets.still ?? sheets.side : sheets.side;
       this.drawFrame(sideways, frame, FRAME, x, y, { flip: side === 'left', lift: sheets.lift });
@@ -242,9 +234,9 @@ export class Renderer {
     context.fillRect(left, top + 25, 10, 9);
   }
 
-  /** Around the middle of a tile, or of a place between two. The axis is the column of the picture that goes there. */
+  /** Around the middle of a tile, or of a place between two. */
   private drawFrame (sheet: HTMLImageElement, frame: number, size: number, x: number, y: number,
-    { flip = false, axis = size / 2, scale = SCALE, lift = 0 }: { flip?: boolean, axis?: number | undefined, scale?: number, lift?: number | undefined } = {}): void {
+    { flip = false, scale = SCALE, lift = 0 }: { flip?: boolean, scale?: number, lift?: number | undefined } = {}): void {
     if (sheet.naturalWidth === 0) {
       return; // it hasn't loaded
     }
@@ -253,7 +245,7 @@ export class Renderer {
     context.save();
     context.translate(Math.round((x + 0.5) * TILE), Math.round((y + 0.5) * TILE));
     context.scale(flip ? -1 : 1, 1);
-    context.drawImage(sheet, frame * size, 0, size, size, -axis * scale, -drawn / 2 - lift * scale, drawn, drawn);
+    context.drawImage(sheet, frame * size, 0, size, size, -drawn / 2, -drawn / 2 - lift * scale, drawn, drawn);
     context.restore();
   }
 }
