@@ -1,4 +1,4 @@
-import { el } from '@dbulk/game-shell';
+import { el, link } from '@dbulk/game-shell';
 import { Shell, type Content } from '@dbulk/game-shell/shell';
 import { makeNight } from './backdrop.ts';
 import { Game, type GameEvent } from './game.ts';
@@ -16,10 +16,15 @@ const HELP = `Eat every grub, and don't get caught.
 
 Arrow keys, WASD or swipe`;
 
-const CREDITS = `Made by Dave Bulkin
-Code under the MIT license
-Art includes AI-generated images, edited for the game
-Logo lettering from Chango by Fontstage`;
+const REPO = 'https://github.com/dbulk/kiwi-after-dark';
+
+const credits = (): Content => [
+  el('p', {}, 'Made by ', link('Dave Bulkin', 'https://dave.bulkin.net'),
+    '\nCode on ', link('GitHub', REPO), ', under the ', link('MIT license', `${REPO}/blob/main/LICENSE`),
+    '\nArt includes AI-generated images, edited for the game, under ', link('its own license', `${REPO}/blob/main/LICENSE-ART.md`),
+    '\nLogo lettering from ', link('Chango', 'https://fonts.google.com/specimen/Chango'), ' by Fontstage'),
+  el('p', {}, 'Real kiwi need help too: see ', link('Predator Free 2050', 'https://www.doc.govt.nz/nature/pests-and-threats/predator-free-2050/'))
+];
 
 const formatScore = (score: number): string => score.toLocaleString();
 
@@ -94,8 +99,7 @@ class GameElement extends Shell {
   }
 
   protected creditsContent (): Content {
-    const link = el('a', { href: 'https://www.doc.govt.nz/nature/pests-and-threats/predator-free-2050/', target: '_blank', rel: 'noopener' }, 'Predator Free 2050');
-    return [CREDITS, el('p', {}, 'Real kiwi need help too: see ', link)];
+    return credits();
   }
 
   protected pauseContent (): Content {

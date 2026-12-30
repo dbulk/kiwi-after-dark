@@ -21,7 +21,6 @@ header { padding: 0 calc(10 * var(--px)); }
 }
 .start h1 { color: #f2ecd0; }
 .start h1 svg { width: min(82cqw, 88cqh); filter: drop-shadow(0 .8cqh 0 #6b4a2c); }
-.start a { color: inherit; }
 .status { font-size: calc(16 * var(--px)); margin: calc(6 * var(--px)) calc(10 * var(--px)); font-weight: 600; font-variant-numeric: tabular-nums; }
 .page canvas { display: block; width: 100%; }
 
