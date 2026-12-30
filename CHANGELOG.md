@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Credits links to the game's code, its license and what it's made with, each in a new tab
+- For sites: your logo goes on the credits page, with `credits-logo` and `credits-logo-dark`. `byline-logo` and `byline-logo-dark` are gone
+
 ## v0.3.2 - 2026-12-27
 
 - The stoat, cat, possum and ferret walk more naturally up and down the maze
